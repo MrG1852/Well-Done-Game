@@ -455,8 +455,14 @@ function remotePost(kind,score,day){return fetch(LB_URL,{method:'POST',headers:{
 const LLB=KEY+'.lb';
 function localLB(k){try{return JSON.parse(localStorage.getItem(LLB+k)||'[]')}catch(e){return[]}}
 function saveLocal(k,entry){try{let l=localLB(k).filter(r=>r.name.toLowerCase()!==entry.name.toLowerCase()||r.day!==entry.day);const old=localLB(k).find(r=>r.name.toLowerCase()===entry.name.toLowerCase()&&r.day===entry.day);if(old&&old.score>=entry.score)return;l.push(entry);l.sort((a,b)=>b.score-a.score);localStorage.setItem(LLB+k,JSON.stringify(l.slice(0,30)))}catch(e){}}
-function postSignup(){if(!DB||!UID||!PN||!PE||SV.signedUp)return;
-  DB.collection('signups').doc(UID).set({uid:UID,name:PN,org:PO||'',email:PE,ts:Date.now(),iso:new Date().toISOString()}).then(()=>{SV.signedUp=1;save()}).catch(()=>{})}
+function postSignup(){if(!PN||!PE||SV.signedUp)return;
+  if(REMOTE){fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({kind:'signup',uid:pid(),name:PN,org:PO||'',email:PE})}).then(r=>r.json()).then(j=>{if(j&&j.ok){SV.signedUp=1;save()}}).catch(()=>{});return}
+  if(!DB||!UID)return;
+  /* every sign-up is appended to this user's list, never overwritten, so no lead is lost */
+  const ref=DB.collection('signups').doc(UID);
+  ref.get().catch(()=>null).then(d=>{const dd=(d&&typeof d.data==='function'&&d.exists!==false)?d.data():null;const old=(dd&&dd.list)||[];const prev=(dd&&dd.email&&!dd.list)?[{name:dd.name,org:dd.org||'',email:dd.email,iso:dd.iso}]:[];
+    const list=old.concat(prev).filter(x=>x&&x.email);if(!list.some(x=>x.email===PE))list.push({name:PN,org:PO||'',email:PE,iso:new Date().toISOString()});
+    return ref.set({uid:UID,name:PN,org:PO||'',email:PE,ts:Date.now(),iso:new Date().toISOString(),list:list})}).then(()=>{SV.signedUp=1;save()}).catch(()=>{})}
 function postScore(){if(!PN)return;const day=localDay();
   if(SV.best)saveLocal('all',{name:PN,org:PO,score:SV.best,day:''});
   if(SV.daily[day])saveLocal('day',{name:PN,org:PO,score:SV.daily[day],day});
@@ -475,7 +481,7 @@ function renderLB(){const r=rowsFor(lbTab);['tAll','tDay','tHof'].forEach(id=>$(
 function openLB(from){back=from;lbTab='all';renderLB();show('ovLB')}
 $('bLB').onclick=()=>openLB('ovTitle');$('bLB2').onclick=()=>openLB('ovOver');$('bLBClose').onclick=()=>show(back||'ovTitle');
 $('tAll').onclick=()=>{lbTab='all';renderLB()};$('tDay').onclick=()=>{lbTab='day';renderLB()};$('tHof').onclick=()=>{lbTab='hof';renderLB()};
-(async()=>{try{const c=window.claude;if(!c||!c.use){if(LB_URL){REMOTE=true;UID=pid();remoteLoad();postScore()}return}const db=await c.use('db'),user=await c.use('user');if(!db||!user)return;UID=await user.id();if(!UID)return;DB=db;
+(async()=>{try{const c=window.claude;if(!c||!c.use){if(LB_URL){REMOTE=true;UID=pid();remoteLoad();postScore();postSignup()}return}const db=await c.use('db'),user=await c.use('user');if(!db||!user)return;UID=await user.id();if(!UID)return;DB=db;
   const to=setTimeout(()=>{if(!live){lbMsg='The shared board did not answer.';renderLB()}},10000);
   DB.collection('scores').orderBy('score','desc').limit(10).onSnapshot(s=>{clearTimeout(to);live=true;LIVE=s.docs.map(d=>d.data());renderLB()},()=>{clearTimeout(to);live=false;renderLB()});
   DB.collection('dailyruns').where('date','==',localDay()).onSnapshot(s=>{LIVED=s.docs.map(d=>d.data());renderLB()},()=>{});
