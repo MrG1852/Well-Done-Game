@@ -447,7 +447,7 @@ $('bCard').onclick=async()=>{const day=localDay();const code=`WD-${score}-${(has
 
 /* ======= leaderboard ======= */
 /* Shared leaderboard endpoint (Google Apps Script web app URL). Leave '' for per-device board only. */
-const LB_URL='';
+const LB_URL='https://script.google.com/macros/s/AKfycbwQQbuM4xVpn_zHTJZWNgcrFve32R0Hu7W04ek5yyn1_FHyOeS5qetIoibKAhHagXz7/exec';
 let DB=null,UID=null,LIVE=[],LIVED=[],live=false,lbTab='all',lbMsg='',REMOTE=false;
 function pid(){if(!SV.pid){SV.pid='p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);save()}return SV.pid}
 function remoteLoad(){fetch(LB_URL+'?action=top&date='+encodeURIComponent(localDay())).then(r=>r.json()).then(j=>{LIVE=j.all||[];LIVED=j.daily||[];live=true;lbMsg='';renderLB()}).catch(()=>{live=false;lbMsg='Shared board unreachable, showing this device only.';renderLB()})}
