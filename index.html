@@ -118,7 +118,7 @@ kbd{font:700 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
 <!-- sign up -->
 <div class="ov" id="ovSign"><div class="card">
   <h1>Well <b>Done!</b></h1>
-  <p class="sub" id="signLead">Like it? Join the holiday lab to save your score on the leaderboard.</p>
+  <p class="sub" id="signLead">Enjoying it? Sign up to keep playing and get your score on the leaderboard.</p>
   <form id="fSign" autocomplete="off">
     <label for="inName">Display name</label>
     <input type="text" id="inName" maxlength="16" placeholder="e.g. Dr. Pipette" required>
@@ -143,8 +143,8 @@ kbd{font:700 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
     <a class="btn" id="formLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center;justify-content:center;margin:8px 0 0">Open the sign-up form</a>
     <button class="link" id="formSkip" type="button">I've done it / maybe later</button>
   </div>
-  <button class="btn red" id="bPlay">Play<small id="playSub">Endless plate</small></button>
-  <button class="btn" id="bDaily">Today's plate<small id="dailySub">Same pieces for everyone today</small></button>
+  <button class="btn red" id="bPlay" style="display:none">Resume</button>
+  <button class="btn red" id="bDaily">Play today's plate<small id="dailySub">Same pieces for everyone today</small></button>
   <div class="row2"><button class="btn gh" id="bLB">Leaderboard</button><button class="btn gh" id="bHow">How to play</button></div>
   <p class="sub" id="who" style="margin-top:12px"></p>
   <button class="link" id="bChange">Change name</button>
@@ -284,13 +284,14 @@ function place(i,gx,gy){
 function gameOver(){
   if(mode!=='play')return;mode='over';runOver=true;Audio2.sfx('over');
   const day=localDay();let isBest=false;
-  if(daily){if(score>(SV.daily[day]||0)){SV.daily[day]=score;isBest=true}}else if(score>SV.best){SV.best=score;isBest=true}
+  if(daily){if(score>(SV.daily[day]||0)){SV.daily[day]=score;isBest=true}}if(score>SV.best){SV.best=score;if(!daily)isBest=true}
   if(!SV.days.includes(day)){SV.days.push(day);SV.days=SV.days.slice(-60)}
   save();postScore();updHUD();
   $('ovTitleTxt').textContent=isBest?(daily?"Today's best!":'New personal best!'):'Plate full!';
   $('finalSc').textContent=fmt(score);
   const st=streak();$('finalSub').textContent=(daily?"Today's plate. ":'')+`Best ${fmt(daily?SV.daily[day]:SV.best)} · Lab streak ${st} day${st===1?'':'s'}`+(PN?'':' · Join from the menu to post your score');
   $('contBox').style.display=rescueUsed?'none':'block';$('codeBox').style.display='none';
+  if(!(PN&&PE)){guestOn=false;openSign(false);return}
   show('ovOver');
 }
 function rescue(){rescueUsed=true;const sm=SHAPES.filter(s=>s.cells.length<=2);tray=[mkPiece(SHAPES[0],Math.random),mkPiece(sm[1],Math.random),mkPiece(sm[2],Math.random)];
@@ -412,8 +413,8 @@ let PN=SV.name||'',PO=SV.org||'',PE=SV.email||'';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSeM3V0uqjpEGPUxnwKsVFr0P43P6NpiXIGj-FASdxMBBy088Q/viewform';
 function formUrl(){const q=new URLSearchParams({usp:'pp_url','entry.949022521':PN,'entry.1016334155':PO||'','entry.302917722':PE||''});return FORM+'?'+q.toString()}
 function refreshTitle(){$('formBox').style.display=(PN&&PE&&!SV.formDone)?'block':'none';$('formLink').href=formUrl();$('thanks').textContent=THANKS;const st=streak();$('who').textContent=PN?`Playing as ${PN}${PO?' ('+PO+')':''} · Lab streak ${st} day${st===1?'':'s'}`:'Playing as a guest · join to get on the leaderboard';$('bChange').textContent=PN?'Change name':'Join the leaderboard';
-  $('playSub').textContent=SV.best?`Your best: ${fmt(SV.best)}`:'Endless plate';const d=SV.daily[localDay()];$('dailySub').textContent=d?`Your best today: ${fmt(d)}`:'Same blocks for everyone today'}
-function menu(){if(mode==='play'&&!runOver){mode='paused'}refreshTitle();show('ovTitle');$('bPlay').firstChild.textContent=(mode==='paused'?'Resume':'Play')}
+  const d=SV.daily[localDay()];$('dailySub').textContent=d?`Your best today: ${fmt(d)}`:'Same blocks for everyone today'}
+function menu(){if(!(PN&&PE)){if(guestOn)return;openSign(false);return}if(mode==='play'&&!runOver){mode='paused'}refreshTitle();show('ovTitle');$('bPlay').style.display=(mode==='paused'?'':'none');$('bDaily').firstChild.textContent=(mode==='paused'?'Start over with today\u2019s plate':'Play today\u2019s plate')}
 function syncBtns(){$('bMusic').classList.toggle('off',!SV.music);$('bMute').classList.toggle('off',!SV.sfx);Audio2.apply()}
 $('fSign').addEventListener('submit',e=>{e.preventDefault();const n=cleanText($('inName').value,16),o=cleanText($('inOrg').value,24),em=String($('inEmail').value||'').trim().toLowerCase().slice(0,80);
   if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(em)){$('signErr').textContent='Please enter a valid email address.';return}
@@ -423,7 +424,7 @@ $('fSign').addEventListener('submit',e=>{e.preventDefault();const n=cleanText($(
 ['inName','inOrg','inEmail'].forEach(id=>$(id).addEventListener('keydown',e=>e.stopPropagation()));
 $('formLink').addEventListener('click',()=>{SV.formDone=1;save();setTimeout(()=>{$('formBox').style.display='none'},400)});
 $('formSkip').onclick=()=>{SV.formDone=1;save();$('formBox').style.display='none'};
-$('bPlay').onclick=()=>{Audio2.unlock();if(mode==='paused'){mode='play';hideAll();Audio2.startMusic();return}if(!SV.seenHow){showHow(()=>startRun(false));return}startRun(false)};
+$('bPlay').onclick=()=>{Audio2.unlock();if(mode==='paused'){mode='play';hideAll();Audio2.startMusic()}};
 $('bDaily').onclick=()=>{Audio2.unlock();if(!SV.seenHow){showHow(()=>startRun(true));return}startRun(true)};
 const HOW=[["1. Place blocks", "Drag a block from the bottom onto the plate. On a phone you can also tap a block, then tap a well.", "<svg class=\"demo\" viewBox=\"0 0 300 150\" aria-hidden=\"true\"><circle class=\"w\" cx=\"66\" cy=\"26\" r=\"13\"/><circle class=\"w\" cx=\"100\" cy=\"26\" r=\"13\"/><circle class=\"w\" cx=\"134\" cy=\"26\" r=\"13\"/><circle class=\"w\" cx=\"168\" cy=\"26\" r=\"13\"/><circle class=\"w\" cx=\"66\" cy=\"60\" r=\"13\"/><circle class=\"w\" cx=\"100\" cy=\"60\" r=\"13\"/><circle class=\"w\" cx=\"134\" cy=\"60\" r=\"13\"/><circle class=\"w\" cx=\"168\" cy=\"60\" r=\"13\"/><circle class=\"w\" cx=\"66\" cy=\"94\" r=\"13\"/><circle class=\"w\" cx=\"100\" cy=\"94\" r=\"13\"/><circle class=\"w\" cx=\"134\" cy=\"94\" r=\"13\"/><circle class=\"w\" cx=\"168\" cy=\"94\" r=\"13\"/><g class=\"a1\"><rect class=\"p\" x=\"53\" y=\"81\" width=\"30\" height=\"26\" rx=\"8\"/><rect class=\"p\" x=\"87\" y=\"81\" width=\"30\" height=\"26\" rx=\"8\" transform=\"translate(-2 0)\"/><rect class=\"p\" x=\"121\" y=\"81\" width=\"30\" height=\"26\" rx=\"8\" transform=\"translate(-4 0)\"/></g><text x=\"150\" y=\"140\">Drag a block onto the plate</text></svg>"], ["2. Clear lines", "Fill a whole row or column of wells and it clears and scores. Clearing several at once scores more.", "<svg class=\"demo\" viewBox=\"0 0 300 150\" aria-hidden=\"true\"><circle class=\"w\" cx=\"66\" cy=\"40\" r=\"13\"/><circle class=\"w\" cx=\"100\" cy=\"40\" r=\"13\"/><circle class=\"w\" cx=\"134\" cy=\"40\" r=\"13\"/><circle class=\"w\" cx=\"168\" cy=\"40\" r=\"13\"/><circle class=\"w\" cx=\"66\" cy=\"74\" r=\"13\"/><circle class=\"w\" cx=\"100\" cy=\"74\" r=\"13\"/><circle class=\"w\" cx=\"134\" cy=\"74\" r=\"13\"/><circle class=\"w\" cx=\"168\" cy=\"74\" r=\"13\"/><g class=\"a2\"><rect class=\"p2\" x=\"53\" y=\"27\" width=\"30\" height=\"26\" rx=\"8\"/><rect class=\"p2\" x=\"87\" y=\"27\" width=\"30\" height=\"26\" rx=\"8\"/><rect class=\"p2\" x=\"121\" y=\"27\" width=\"30\" height=\"26\" rx=\"8\"/><rect class=\"p2\" x=\"155\" y=\"27\" width=\"30\" height=\"26\" rx=\"8\"/></g><rect class=\"a3\" x=\"48\" y=\"24\" width=\"210\" height=\"32\" rx=\"12\" fill=\"none\" stroke=\"#e7b23c\" stroke-width=\"4\"/><text class=\"a4\" x=\"150\" y=\"112\" style=\"font-size:18px\">Row cleared! +100</text><text x=\"150\" y=\"142\">Fill a whole row or column to clear it</text></svg>"], ["3. Chain PCR cycles", "Clear lines on back-to-back moves to run PCR cycles. Each cycle multiplies your points. Gold ornament wells give a gift bonus.", "<svg class=\"demo\" viewBox=\"0 0 300 150\" aria-hidden=\"true\"><g style=\"transform-origin:center bottom\"><rect x=\"50\" y=\"70\" width=\"40\" height=\"40\" rx=\"6\" fill=\"#2f9e6b\" style=\"transform-box:fill-box;transform-origin:bottom;animation:grow 1.6s ease-out infinite alternate\"/><rect x=\"130\" y=\"45\" width=\"40\" height=\"65\" rx=\"6\" fill=\"#e4a92f\" style=\"transform-box:fill-box;transform-origin:bottom;animation:grow 1.6s ease-out infinite alternate\"/><rect x=\"210\" y=\"15\" width=\"40\" height=\"95\" rx=\"6\" fill=\"#d23a4a\" style=\"transform-box:fill-box;transform-origin:bottom;animation:grow 1.6s ease-out infinite alternate\"/></g><text x=\"70\" y=\"128\">Cycle 1</text><text x=\"150\" y=\"128\">Cycle 2</text><text x=\"230\" y=\"128\">Cycle 3</text><text x=\"150\" y=\"12\">x1.5 &#183; x2 &#183; bigger</text></svg>"], ["4. No timer, no rush", "The run ends when none of your blocks fit, and you get one fresh rack per run. Keys: M mute, N music, B boss key.", "<svg class=\"demo\" viewBox=\"0 0 300 150\" aria-hidden=\"true\"><circle cx=\"150\" cy=\"62\" r=\"40\" fill=\"none\" stroke=\"var(--sub)\" stroke-width=\"6\"/><path d=\"M150 36v28l16 10\" stroke=\"var(--sub)\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M110 22 190 102\" stroke=\"#d23a4a\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"238\" cy=\"62\" r=\"13\" fill=\"#e7b23c\"/><text x=\"150\" y=\"142\">No timer. Take your time.</text></svg>"]];let howI=0,howThen=null;
 function renderHow(){const [h,t,svg]=HOW[howI];$('howBody').innerHTML='<h2>'+h+'</h2>'+svg+'<p class="sub" style="min-height:66px">'+t+'</p>';$('dots').innerHTML=HOW.map((_,i)=>'<span class="dot'+(i===howI?' on':'')+'"></span>').join('');$('bHowBack').style.visibility=howI?'visible':'hidden';$('bHowClose').textContent=howI===HOW.length-1?(howThen?'Let\u2019s play!':'Got it'):'Next'}
@@ -432,12 +433,12 @@ function endHow(){SV.seenHow=1;save();const f=howThen;howThen=null;if(f)f();else
 $('bHow').onclick=()=>{back='ovTitle';showHow(null)};$('bHowBack').onclick=()=>{if(howI>0){howI--;renderHow()}};$('bHowClose').onclick=()=>{if(howI<HOW.length-1){howI++;renderHow()}else endHow()};$('bHowSkip').onclick=endHow;
 /* new players get ~15 s of real play (guestOn) before the sign-up card; skipping keeps them playing as a guest */
 const GUEST_MS=15000;let guestOn=false,guestMs=0,signFromRun=false;
-function openSign(fromRun){signFromRun=fromRun;$('inName').value=PN;$('inOrg').value=PO;$('inEmail').value=PE;$('signLead').textContent=PN?'Update your details.':'Like it? Join the holiday lab to save your score on the leaderboard.';$('bSignSkip').textContent=fromRun?'Not now, keep playing':'Not now';show('ovSign')}
+function openSign(fromRun){signFromRun=fromRun;$('inName').value=PN;$('inOrg').value=PO;$('inEmail').value=PE;$('signLead').textContent=PN?'Update your details.':'Enjoying it? Sign up to keep playing and get your score on the leaderboard.';$('bSignSkip').textContent='Cancel';$('bSignSkip').style.display=PN?'block':'none';show('ovSign')}
 $('bChange').onclick=()=>openSign(false);
-$('bSignSkip').onclick=()=>{guestOn=false;if(!PN){SV.skipTs=Date.now();save()}if(signFromRun&&mode==='paused'){signFromRun=false;mode='play';hideAll();Audio2.startMusic()}else{signFromRun=false;menu()}};
+$('bSignSkip').onclick=()=>{if(!PN)return;guestOn=false;if(signFromRun&&mode==='paused'){signFromRun=false;mode='play';hideAll();Audio2.startMusic()}else{signFromRun=false;menu()}};
 $('bMenu').onclick=menu;$('bHome').onclick=()=>{mode='menu';menu()};
 function askRestart(){if(bossOn||mode!=='play')return;mode='paused';show('ovConf')}
-function bank(){const day=localDay();if(score<=0)return;if(daily){if(score>(SV.daily[day]||0))SV.daily[day]=score}else if(score>SV.best)SV.best=score;if(!SV.days.includes(day)){SV.days.push(day);SV.days=SV.days.slice(-60)}save();postScore()}
+function bank(){const day=localDay();if(score<=0)return;if(daily){if(score>(SV.daily[day]||0))SV.daily[day]=score}if(score>SV.best)SV.best=score;if(!SV.days.includes(day)){SV.days.push(day);SV.days=SV.days.slice(-60)}save();postScore()}
 $('bRestart').onclick=askRestart;
 $('bConfNo').onclick=()=>{mode='play';hideAll()};
 $('bConfYes').onclick=()=>{bank();startRun(daily)};
@@ -524,7 +525,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
 function boot(){readColors();layout();snowSize();garland();syncBtns();updHUD();
   new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
   grid=newGrid();orn=[];tray=[null,null,null];score=0;
-  if(PN&&PE){menu()}else if(PN){openSign(false)}else if(SV.skipTs&&Date.now()-SV.skipTs<864e5){menu()}else{guestOn=true;startRun(false);setTimeout(()=>toast('Drag a block onto the plate'),600)};requestAnimationFrame(frame)}
+  if(PN&&PE){menu()}else if(PN){openSign(false)}else{guestOn=true;startRun(true);setTimeout(()=>toast('Drag a block onto the plate'),600)};requestAnimationFrame(frame)}
 boot();
 window.__WD={get grid(){return grid},get tray(){return tray},place,fits,fitsAny,get score(){return score},get mode(){return mode},startRun,G:()=>G};
 }
