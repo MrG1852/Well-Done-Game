@@ -108,6 +108,7 @@ kbd{font:700 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
   <div id="stage"><canvas id="cv" aria-label="Well plate game board"></canvas></div>
   <footer>
     <button class="ib" id="bMenu" title="Menu (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+    <button class="ib" id="bRestart" title="Restart (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart</button>
     <button class="ib" id="bMusic" title="Music on or off (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button>
     <button class="ib" id="bMute" title="Mute all sound (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Sound</button>
     <button class="ib" id="bBoss" title="Boss key (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>Sheet</button>
@@ -165,6 +166,14 @@ kbd{font:700 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
   <div id="lbBody"></div>
   <div class="note" id="lbNote"></div>
   <button class="btn" id="bLBClose">Close</button>
+</div></div>
+
+<!-- restart confirm -->
+<div class="ov" id="ovConf"><div class="card">
+  <h2>Start a new game?</h2>
+  <p class="sub">Stuck? No problem. Your current score is saved toward your best, and you get a fresh plate.</p>
+  <button class="btn red" id="bConfYes">Yes, new plate</button>
+  <button class="btn gh" id="bConfNo">Keep playing</button>
 </div></div>
 
 <!-- game over -->
@@ -395,7 +404,7 @@ const Audio2=(()=>{let ac=null,master,mus,fx,timer=null,step=0,nextT=0;const BPM
   return{unlock,apply,startMusic,sfx}})();
 
 /* ======= UI ======= */
-const OVS=['ovSign','ovTitle','ovHow','ovLB','ovOver'];let back=null;
+const OVS=['ovConf','ovSign','ovTitle','ovHow','ovLB','ovOver'];let back=null;
 function hideAll(){OVS.forEach(o=>$(o).classList.remove('on'))}
 function show(id){hideAll();$(id).classList.add('on')}
 let PN=SV.name||'',PO=SV.org||'',PE=SV.email||'';
@@ -422,6 +431,11 @@ function endHow(){SV.seenHow=1;save();const f=howThen;howThen=null;if(f)f();else
 $('bHow').onclick=()=>{back='ovTitle';showHow(null)};$('bHowBack').onclick=()=>{if(howI>0){howI--;renderHow()}};$('bHowClose').onclick=()=>{if(howI<HOW.length-1){howI++;renderHow()}else endHow()};$('bHowSkip').onclick=endHow;
 $('bChange').onclick=()=>{$('inName').value=PN;$('inOrg').value=PO;$('inEmail').value=PE;show('ovSign')};
 $('bMenu').onclick=menu;$('bHome').onclick=()=>{mode='menu';menu()};
+function askRestart(){if(bossOn||mode!=='play')return;mode='paused';show('ovConf')}
+function bank(){const day=localDay();if(score<=0)return;if(daily){if(score>(SV.daily[day]||0))SV.daily[day]=score}else if(score>SV.best)SV.best=score;if(!SV.days.includes(day)){SV.days.push(day);SV.days=SV.days.slice(-60)}save();postScore()}
+$('bRestart').onclick=askRestart;
+$('bConfNo').onclick=()=>{mode='play';hideAll()};
+$('bConfYes').onclick=()=>{bank();startRun(daily)};
 $('bAgain').onclick=()=>startRun(daily);$('bCont').onclick=rescue;
 $('bMusic').onclick=()=>{SV.music=!SV.music;save();syncBtns();Audio2.unlock();Audio2.startMusic();toast(SV.music?'Music on':'Music off')};
 $('bMute').onclick=()=>{SV.sfx=!SV.sfx;save();syncBtns();Audio2.unlock();toast(SV.sfx?'Sound on':'All sound muted')};
@@ -478,7 +492,7 @@ function boss(on){bossOn=on;$('xl').classList.toggle('on',on);document.title=on?
 $('xl').addEventListener('click',()=>boss(false));
 window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='b'){boss(!bossOn);e.preventDefault()}else if(bossOn&&k==='escape'){boss(false)}
-  else if(k==='m'){$('bMute').click()}else if(k==='n'){$('bMusic').click()}
+  else if(k==='r'&&mode==='play'){askRestart()}else if(k==='m'){$('bMute').click()}else if(k==='n'){$('bMusic').click()}
   else if(k==='escape'){if(mode==='play')menu();else if(mode==='paused'){$('bPlay').click()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')menu()});
 
