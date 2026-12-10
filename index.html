@@ -306,8 +306,8 @@ function layout(){const r=$('stage').getBoundingClientRect();DPR=Math.min(2,wind
 window.addEventListener('resize',layout);
 function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
 function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,t=Math.abs(a);r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return`rgb(${r},${g},${b})`}
-function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
-let CV={};function readColors(){CV={plate:cssv('--plate'),well:cssv('--well'),line:cssv('--line'),sub:cssv('--sub'),ink:cssv('--ink'),card:cssv('--card')}}
+let PROBE=null;function cssv(n){if(!PROBE){PROBE=document.createElement('span');PROBE.style.cssText='position:absolute;visibility:hidden;pointer-events:none';document.body.appendChild(PROBE)}PROBE.style.color='';PROBE.style.color='var('+n+')';return getComputedStyle(PROBE).color}
+let CV={plate:'#dfe8ec',well:'#c9d6dc',line:'#cfdcd8',sub:'#4a6158',ink:'#10261f',card:'#ffffff'};function readColors(){const g=(n,d)=>cssv(n)||d;CV={plate:g('--plate',CV.plate),well:g('--well',CV.well),line:g('--line',CV.line),sub:g('--sub',CV.sub),ink:g('--ink',CV.ink),card:g('--card',CV.card)}}
 function drawBlock(x,y,s,col,alpha=1,gift=false){
   cx.globalAlpha=alpha;const p=s*.06;rr(x+p,y+p,s-2*p,s-2*p,s*.22);cx.fillStyle=shade(col,-.18);cx.fill();
   rr(x+p,y+p,s-2*p,s-2*p-s*.07,s*.22);cx.fillStyle=col;cx.fill();
