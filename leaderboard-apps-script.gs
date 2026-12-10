@@ -1,5 +1,6 @@
 // Well Done! shared leaderboard. Standalone Apps Script; it creates its own Sheet, deploy as Web app
-// (Execute as: Me, Who has access: Anyone). Stores name, lab, score only. No emails.
+// (Execute as: Me, Who has access: Anyone). Leaderboard rows hold name, lab, score only.
+// Sign-ups (name, lab, email) go to a separate 'signups' sheet, one row per email, and are never returned by doGet.
 var MAX_SCORE = 5000000;
 function ss_(){var p=PropertiesService.getScriptProperties();var id=p.getProperty('SSID');if(id)return SpreadsheetApp.openById(id);var s=SpreadsheetApp.create('Well Done leaderboard');p.setProperty('SSID',s.getId());return s}
 function sheet_(n, head){var ss=ss_();var s=ss.getSheetByName(n);if(!s){s=ss.insertSheet(n);s.appendRow(head)}return s}
@@ -7,6 +8,15 @@ function doPost(e){
   var lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
     var b=JSON.parse(e.postData.contents);
+    if(b.kind==='signup'){
+      var em=String(b.email||'').trim().toLowerCase().slice(0,80), sn=String(b.name||'').slice(0,16), so=String(b.org||'').slice(0,24);
+      if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(em)||sn.length<2)return out_({ok:false});
+      var g=sheet_('signups',['name','lab','email','ts','uid']);
+      var gr=g.getDataRange().getValues();
+      for(var j=1;j<gr.length;j++){if(String(gr[j][2]).toLowerCase()===em)return out_({ok:true})}
+      g.appendRow([sn,so,em,new Date(),String(b.uid||'').slice(0,40)]);
+      return out_({ok:true});
+    }
     var kind=b.kind==='daily'?'daily':'all';
     var uid=String(b.uid||'').slice(0,40), name=String(b.name||'').slice(0,16), org=String(b.org||'').slice(0,24);
     var score=Number(b.score), date='d'+String(b.date||'').slice(0,10);
