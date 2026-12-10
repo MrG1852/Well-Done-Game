@@ -1,7 +1,8 @@
-// Well Done! shared leaderboard. Paste into a Google Sheet's Apps Script, deploy as Web app
+// Well Done! shared leaderboard. Standalone Apps Script; it creates its own Sheet, deploy as Web app
 // (Execute as: Me, Who has access: Anyone). Stores name, lab, score only. No emails.
 var MAX_SCORE = 5000000;
-function sheet_(n, head){var ss=SpreadsheetApp.getActive();var s=ss.getSheetByName(n);if(!s){s=ss.insertSheet(n);s.appendRow(head)}return s}
+function ss_(){var p=PropertiesService.getScriptProperties();var id=p.getProperty('SSID');if(id)return SpreadsheetApp.openById(id);var s=SpreadsheetApp.create('Well Done leaderboard');p.setProperty('SSID',s.getId());return s}
+function sheet_(n, head){var ss=ss_();var s=ss.getSheetByName(n);if(!s){s=ss.insertSheet(n);s.appendRow(head)}return s}
 function doPost(e){
   var lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
