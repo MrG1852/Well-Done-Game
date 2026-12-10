@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ct Quest: The qPCR Run (SYBR vs TaqMan)</title>
+<meta name="claude:search" content="A non-violent first-person 3D lab adventure that teaches qPCR. Collect every part of a qPCR reaction (PowerTrack SYBR Green or TaqMan Fast Advanced master mix, primers or assays, cDNA, plate), fight contamination with a UV-C wand, run on a QuantStudio, then analyze in a Design and Analysis minigame. SYBR gives lower-quality data than TaqMan, and TaqMan pays far more for upgrades. Includes player sign-in, top 10 leaderboard, pop quizzes and a boss key.">
+<style>
+/* VOICE: dry lab humor. IDEA: a waiting-room arcade cabinet bolted to a thermocycler.
+   PICTURE: the game itself, full-bleed. COLOUR: instrument-panel navy, assay teal, UV magenta, warning amber.
+   TYPE: Impact headings, Verdana UI. LAYOUT: canvas centred, overlays as instrument panels. */
+:root{color-scheme:dark;--tl:#19d3c5;--mg:#ff3ea5;--am:#ffb000;--ink:#06111b;--fg:#e6f4f6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--fg);font:16px/1.45 Verdana,Geneva,sans-serif;user-select:none;-webkit-user-select:none}
+#game{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:auto;background:#000;cursor:crosshair}
+.scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:5;text-align:center;padding:20px;overflow:auto}
+.scr.on{display:flex}
+.dim{background:radial-gradient(ellipse at center,rgba(6,40,56,.7),rgba(2,8,14,.94))}
+.dim2{background:rgba(2,10,18,.78)}
+.logo{font:400 clamp(46px,9vw,104px)/.9 Impact,'Arial Black',sans-serif;color:var(--tl);letter-spacing:2px;text-shadow:0 3px 0 #0a5a58,0 6px 0 #062f3a,0 0 30px rgba(25,211,197,.55),0 0 80px rgba(255,62,165,.3);margin:0}
+.logo small{display:block;font-size:.27em;color:var(--mg);letter-spacing:6px;margin-top:10px;text-shadow:0 3px 0 #4a0a30,0 0 24px #ff3ea5}
+.tag{font:italic 17px Georgia,serif;color:#cfe6ea;margin:16px 0 4px;max-width:640px;text-shadow:0 2px 4px #000}
+.btn{font:400 26px Impact,'Arial Black',sans-serif;letter-spacing:2px;color:#03211f;background:linear-gradient(#7ff5ea,#19d3c5 55%,#0e9d93);border:3px solid #05403c;border-radius:8px;padding:14px 34px;margin-top:16px;cursor:pointer;box-shadow:0 6px 0 #05403c,0 0 30px rgba(25,211,197,.4);min-height:56px}
+.btn:hover{filter:brightness(1.12)}.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #05403c}
+.btn:focus-visible,.lnk:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.sm{font-size:18px;padding:10px 22px;min-height:44px}
+.lnk{background:none;border:0;color:#9fd6d9;font:15px Georgia,serif;text-decoration:underline;cursor:pointer;margin-top:10px;min-height:40px}
+.keys{display:grid;grid-template-columns:repeat(3,auto);gap:4px 22px;margin-top:18px;font:13px/1.5 Verdana,sans-serif;color:#b9d6da;text-align:left}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;margin-right:6px;border:1px solid #3d6a70;border-bottom-width:3px;border-radius:4px;background:#0b1d26;color:#9ff5ec;font:bold 12px Verdana,sans-serif;text-align:center}
+.panel{background:linear-gradient(#0d2230,#07121a);border:3px solid #1d6a70;box-shadow:0 0 0 2px #000,0 0 60px rgba(25,211,197,.22),inset 0 0 40px rgba(0,0,0,.7);border-radius:10px;padding:22px 26px;max-width:940px;width:100%;max-height:92vh;overflow:auto}
+h2{font:400 38px Impact,'Arial Black',sans-serif;color:var(--tl);margin:0 0 6px;text-shadow:0 3px 0 #06403d,0 0 20px rgba(25,211,197,.4)}
+h3{font:400 20px Impact,sans-serif;color:#9ff5ec;margin:16px 0 8px;letter-spacing:1px;text-align:left}
+.sub{font:15px Verdana,sans-serif;color:#b9d6da}
+.cash{color:#7dff6a;text-shadow:0 0 12px rgba(80,255,60,.4)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.card{background:#0a1a24;border:2px solid #1b4650;border-radius:6px;padding:10px 12px;text-align:left;font:13px/1.4 Verdana,sans-serif;color:#b9d6da;display:flex;flex-direction:column;gap:4px}
+.card b{font:400 18px Impact,sans-serif;color:var(--fg);letter-spacing:.5px}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:8px}
+.card button{font:400 15px Impact,sans-serif;letter-spacing:1px;background:var(--tl);color:#03211f;border:2px solid #05403c;border-radius:4px;padding:6px 12px;cursor:pointer;min-height:36px;white-space:nowrap}
+.card button:disabled{background:#26363d;color:#6c8088;cursor:not-allowed}
+.pips{color:var(--tl);letter-spacing:2px}
+.stats{font:15px/1.55 Verdana,sans-serif;margin:10px 0;text-align:left;display:inline-block}.stats b{color:#ffd88a}
+.opts{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:14px;font:14px Verdana,sans-serif;color:#b9d6da}
+.opts label{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+input[type=range]{accent-color:#19d3c5;width:120px}input[type=checkbox]{accent-color:#19d3c5;width:18px;height:18px}
+/* boss key */
+#xl{position:fixed;inset:0;background:#fff;color:#222;z-index:20;display:none;font:13px Calibri,Arial,sans-serif;user-select:text}
+#xl.on{display:block}
+#xl .bar{background:#217346;color:#fff;padding:8px 14px;font-weight:600}
+#xl .rib{background:#f3f3f3;border-bottom:1px solid #d4d4d4;padding:6px 14px;color:#444}
+#xl .fx{border-bottom:1px solid #d4d4d4;padding:4px 14px;color:#333;font-family:Consolas,monospace}
+#xl table{border-collapse:collapse;width:100%}#xl td,#xl th{border:1px solid #e1e1e1;padding:3px 8px;text-align:right;white-space:nowrap}
+#xl th{background:#f3f3f3;color:#555;font-weight:400;text-align:center}#xl td:nth-child(2){text-align:left}
+#xl tr:nth-child(2) td{background:#ddebf7}
+/* touch */
+#touch{display:none;position:fixed;inset:0;z-index:4;touch-action:none}
+body.touch.playing #touch{display:block}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(25,211,197,.5);background:rgba(0,0,0,.25);display:none;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:radial-gradient(#7ff5ea,#0e9d93);opacity:.8}
+.tb{position:fixed;border-radius:50%;border:2px solid rgba(159,245,236,.6);background:rgba(5,25,35,.6);color:#9ff5ec;font:400 14px Impact,sans-serif;letter-spacing:1px;touch-action:none;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.tb.on{background:rgba(255,62,165,.6);color:#fff}
+#tFire{width:92px;height:92px;right:calc(22px + env(safe-area-inset-right));bottom:calc(24px + 12vh);font-size:20px;border-color:#ff3ea5;color:#ff9fd0}
+#tUse{width:62px;height:62px;right:calc(124px + env(safe-area-inset-right));bottom:calc(16px + 12vh)}
+#tMap{width:46px;height:46px;right:calc(14px + env(safe-area-inset-right));top:calc(40px + env(safe-area-inset-top))}
+#tShop{width:70px;height:46px;border-radius:12px;right:calc(122px + env(safe-area-inset-right));top:calc(40px + env(safe-area-inset-top));color:#7dff6a;border-color:#7dff6a}
+#tPause{width:46px;height:46px;right:calc(68px + env(safe-area-inset-right));top:calc(40px + env(safe-area-inset-top))}
+.tkeys{display:none;font:14px/1.6 Verdana,sans-serif;color:#b9d6da;margin-top:14px}
+body.touch .keys{display:none}body.touch .tkeys{display:block}
+#rotate{z-index:30;background:#000}#rotate.on{display:flex}
+@media(max-height:520px){.logo{font-size:40px}.tag{font-size:14px;margin:8px 0 2px}.btn{font-size:20px;padding:10px 24px;margin-top:10px}h2{font-size:28px}.panel{padding:14px 16px}.opts{margin-top:8px}}
+.nm{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center;font:15px Verdana,sans-serif;color:#9ff5ec}
+.nm input{font:18px Verdana,sans-serif;padding:8px 12px;min-height:44px;width:220px;border-radius:6px;border:2px solid #1d6a70;background:#08171f;color:#fff;user-select:text;-webkit-user-select:text}
+.nm input:focus{outline:3px solid var(--tl)}.nm.bad input{border-color:#ff3ea5;animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#nmMsg{color:#ff9fc4}
+#lbm{z-index:8}
+.lbt{width:100%;border-collapse:collapse;font:14px Verdana,sans-serif;margin:6px 0}
+.lbt th{color:#8fb4b9;font-weight:400;text-align:left;padding:4px 6px;border-bottom:1px solid #1b4650}
+.lbt td{padding:5px 6px;border-bottom:1px solid #12303a;text-align:left}.lbt td.n{text-align:right;white-space:nowrap}
+.lbt tr.me td{color:#ffd23a}.lbt td:first-child{color:var(--tl);width:2em}
+.lbNote{font:12px Verdana,sans-serif;color:#7fa0a6;margin-top:4px}
+/* quiz + pipetting */
+#quiz .panel,#pip .panel{max-width:620px}
+.qtag{font:400 14px Impact,sans-serif;letter-spacing:3px;color:var(--mg)}
+#qText{font:400 22px/1.3 Georgia,serif;color:#fff;margin:10px 0 14px}
+.qo{display:block;width:100%;text-align:left;font:16px Verdana,sans-serif;color:var(--fg);background:#0a1a24;border:2px solid #1d6a70;border-radius:8px;padding:12px 14px;margin:8px 0;cursor:pointer;min-height:48px}
+.qo:hover{border-color:var(--tl);background:#0f2a36}.qo.ok{background:#0e5a2a;border-color:#7dff6a}.qo.no{background:#5a1030;border-color:#ff3ea5}
+.qo kbd{margin-right:10px}
+#qRes{font:15px/1.5 Verdana,sans-serif;color:#cfe6ea;margin-top:10px;min-height:48px}
+.track{position:relative;height:46px;margin:18px 4px 8px;background:#06141c;border:2px solid #1d6a70;border-radius:8px;overflow:hidden}
+#pZone{position:absolute;top:0;bottom:0;background:rgba(125,255,106,.35);border-left:2px solid #7dff6a;border-right:2px solid #7dff6a}
+#pMark{position:absolute;top:2px;bottom:2px;width:6px;margin-left:-3px;background:#ff3ea5;border-radius:3px;box-shadow:0 0 12px #ff3ea5}
+.wells{display:flex;gap:14px;justify-content:center;margin:10px 0}
+.well{width:38px;height:38px;border-radius:50%;border:3px solid #3d6a70;background:#06141c}.well.f{background:radial-gradient(#9ff5ec,#19d3c5);border-color:#9ff5ec;box-shadow:0 0 14px #19d3c5}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin:12px 0}
+.chc{padding:14px 16px;border-width:3px;font-size:13.5px;line-height:1.45;gap:6px}
+.chc h4{font:400 28px Impact,sans-serif;margin:0;letter-spacing:1px}
+.chc.sy{border-color:#ffb000}.chc.sy h4{color:#ffd88a}
+.chc.tq{border-color:#19d3c5}.chc.tq h4{color:#7ff5ea}
+.chc ul,ul.why{margin:4px 0 6px 18px;padding:0}
+ul.why li{margin:3px 0;font-size:13px;color:#cfe6ea}
+.chc .btn{margin-top:auto;font-size:22px;padding:10px 20px}
+.chc .kit{font:bold 12px Verdana;color:#9ff5ec}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font:bold 11px Verdana;margin-left:6px}
+.badge.lo{background:#5a3a00;color:#ffd88a}.badge.hi{background:#0a4a46;color:#7ff5ea}
+#rules .panel{max-width:1000px;text-align:left}
+#rules h3{margin:14px 0 6px}
+#rules p,#rules li{font:14px/1.5 Verdana,sans-serif;color:#cfe6ea}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
+.steps li{counter-increment:s;position:relative;padding:5px 0 5px 42px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:3px;width:30px;height:30px;border-radius:50%;background:var(--tl);color:#03211f;font:400 18px/30px Impact,sans-serif;text-align:center}
+.cmp{width:100%;border-collapse:collapse;font:13px/1.45 Verdana,sans-serif;margin:8px 0}
+.cmp th{background:#0f2a36;color:#9ff5ec;text-align:left;padding:6px 8px;border:1px solid #1b4650}
+.cmp td{padding:6px 8px;border:1px solid #1b4650;color:#cfe6ea;vertical-align:top}
+.disc{font:11.5px/1.4 Verdana,sans-serif;color:#7fa0a6;margin-top:12px}
+.swbar{background:linear-gradient(#2d4052,#1a2733);color:#e6f4f6;padding:8px 12px;border-radius:6px 6px 0 0;font:bold 13px Verdana,sans-serif;display:flex;justify-content:space-between;border:1px solid #3d5566;border-bottom:0;text-align:left}
+#ana .panel{max-width:920px;padding:0 0 16px;text-align:left}
+#ana .in{padding:12px 18px 0}
+#anaCv{width:100%;height:auto;background:#0b141b;border:1px solid #3d5566;display:block}
+#anaTxt{font:14px/1.5 Verdana,sans-serif;color:#cfe6ea;margin:8px 0}
+#anaCtl{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#anaCtl input[type=range]{width:min(420px,60vw)}
+#anaCt{font:13px Verdana,sans-serif;color:#cfe6ea;flex:1;min-width:240px}
+#anaRes{font:14px/1.5 Verdana,sans-serif;color:#cfe6ea;margin-top:8px;min-height:20px}
+.flag{display:inline-block;background:#ff3ea5;color:#fff;font:bold 13px Verdana,sans-serif;padding:1px 8px;border-radius:4px}
+.chc span b,.chc li b{font:bold 13.5px/1.45 Verdana,sans-serif;letter-spacing:0;color:#fff}
+.chc>b{font-size:16px}
+
+/* ===== mid-90s shareware look ===== */
+*{font-family:Verdana,'Segoe UI',Arial,sans-serif!important}
+#xl,#xl *{font-family:Calibri,Arial,sans-serif!important}
+:root{--tl:#4fd8c8;--mg:#ff4d4d;--am:#ffb000}
+#game{image-rendering:auto}
+.dim{background-color:rgba(8,8,18,.93);background-image:repeating-conic-gradient(rgba(255,255,255,.035) 0 25%,transparent 0 50%);background-size:4px 4px}
+.dim2{background-color:rgba(6,6,14,.82)}
+.panel{border:4px solid;border-color:#a0a0b0 #3a3a48 #3a3a48 #a0a0b0;background:#15151f;box-shadow:0 0 0 2px #000;border-radius:0}
+.logo,h2,h3,.qtag,.chc h4,.card b,.btn{font-weight:bold!important}
+.logo{font-size:clamp(34px,7vw,72px);color:#ff5a3c;letter-spacing:3px;text-shadow:4px 4px 0 #000,0 0 0 #000}
+.logo small{color:#ffb000;text-shadow:3px 3px 0 #000;letter-spacing:2px;font-size:.24em}
+h2{font-size:26px;color:#ff5a3c;text-shadow:3px 3px 0 #000;letter-spacing:2px;text-transform:uppercase}
+h3{font-size:16px;color:#ffb000;text-transform:uppercase;letter-spacing:1px}
+.tag{font-style:normal;font-size:14px;color:#c8c8d8}
+.btn{font-size:18px;text-transform:uppercase;border-radius:0;background:#b4b4c4;color:#101018;border:3px solid;border-color:#fff #4a4a58 #4a4a58 #fff;box-shadow:none;text-shadow:none;letter-spacing:2px;padding:10px 24px}
+.btn:hover{filter:none;background:#d8d8e8}.btn:active{transform:none;border-color:#4a4a58 #fff #fff #4a4a58;box-shadow:none}
+.btn.sm{font-size:14px;padding:8px 16px}
+.lnk{font-style:normal;font-size:13px;color:#8ad8ff}
+.card{border-radius:0;background:#101018;border:2px solid;border-color:#55556a #25252f #25252f #55556a}
+.card b{font-size:15px;letter-spacing:0;text-transform:none}
+.card button{border-radius:0;font-weight:bold;background:#b4b4c4;color:#101018;border:2px solid;border-color:#fff #4a4a58 #4a4a58 #fff;letter-spacing:0}
+.card button:disabled{background:#33333f;color:#6a6a7a;border-color:#44444f}
+.qo{border-radius:0;font-size:14px;background:#101018;border:2px solid;border-color:#55556a #25252f #25252f #55556a}
+.qo:hover{border-color:#ffb000;background:#1a1a28}.qo.ok{background:#0e4a24;border-color:#5dff9a}.qo.no{background:#5a1020;border-color:#ff4d4d}
+.track,.nm input,.badge{border-radius:0}.nm input{border:2px solid #7a7a8a;background:#0a0a12;font-size:16px}
+.cash{text-shadow:none}.lbt th{color:#ffb000}.lbt td:first-child{color:#ffb000}
+.steps li::before{border-radius:0;background:#ffb000;font:bold 16px/30px 'Courier New',monospace!important}
+.cmp th{background:#22222f;color:#ffb000}.swbar{border-radius:0;background:linear-gradient(#3a4a5e,#222c3a)}
+#qText{font-size:18px;font-weight:bold}
+.gd{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #2a2a38;text-align:left}
+.gi{width:64px;height:64px;background:#0a0a12;border:2px solid #33334a}.gc{width:60px;height:60px;image-rendering:pixelated;display:block;margin:0 auto}
+.gs{font-size:12.5px;line-height:1.45;color:#c8c8d8;margin:3px 0}
+.gimp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px}
+.gimp>div{font-size:12px;line-height:1.4;padding:6px 8px;color:#e0e0ea}.gimp .si{background:#3a2a08;border-left:4px solid #ffb000}.gimp .ti{background:#0a3a36;border-left:4px solid #4fd8c8}
+@media(max-width:700px){.gimp{grid-template-columns:1fr}}
+#guide .panel{max-width:1000px;text-align:left}
+</style></head><body>
+<canvas id="game" width="640" height="360"></canvas>
+<div id="touch"><div id="stick"><div id="knob"></div></div>
+ <div class="tb" id="tFire">UV</div><div class="tb" id="tUse">USE</div><div class="tb" id="tMap">MAP</div><div class="tb" id="tPause">II</div><div class="tb" id="tShop">$ STORE</div></div>
+<div id="rotate" class="scr"><div class="panel" style="max-width:420px"><h2>TURN YOUR PHONE</h2><p class="sub">Ct Quest plays sideways. Rotate to landscape to start your run.</p></div></div>
+
+<div id="title" class="scr on dim">
+ <h1 class="logo">CT QUEST 3D<small>THE qPCR RUN: SYBR vs TaqMan</small></h1>
+ <p class="tag">Find every part of a qPCR reaction, load the plate and run it on a QuantStudio, all while fighting off contamination. Pick SYBR or TaqMan (one gives much better data), then analyze your run in Design &amp; Analysis Software. 100% non-violent. 100% nerdy.</p>
+ <div class="nm"><label for="pname">Player name</label><input id="pname" maxlength="16" autocomplete="nickname" placeholder="Type your name" spellcheck="false"><span id="nmMsg" class="sub"></span></div>
+ <button class="btn" id="bPlay">START YOUR RUN</button>
+ <button class="lnk" id="bRules">How to play: read the rules</button>
+ <button class="lnk" id="bGuide">Contamination field guide</button>
+ <div id="saveInfo" class="sub" style="margin-top:10px"></div>
+ <div id="topLine" class="sub" style="margin-top:6px"></div><button class="lnk" id="bLB">Leaderboard</button>
+ <button class="lnk" id="bNew" hidden>Start a new game (erases progress)</button>
+ <div class="keys">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>move</div><div><kbd>Mouse</kbd>or <kbd>&larr;</kbd><kbd>&rarr;</kbd>look</div><div><kbd>Click</kbd>/<kbd>Space</kbd>hold UV wand</div>
+  <div><kbd>E</kbd>use / talk / pipette</div><div><kbd>G</kbd>lab supply store</div><div><kbd>Tab</kbd>map</div>
+  <div><kbd>M</kbd>mute <kbd>P</kbd>pause</div><div><kbd>B</kbd>boss key</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>quiz answers</div>
+ </div>
+ <div class="tkeys">Left thumb: drag to move &middot; Right thumb: drag to look<br>UV (hold) disinfects clouds &middot; USE loads the plate &amp; talks &middot; $ STORE buys upgrades any time</div>
+ <div class="opts"><label>Look speed <input type="range" id="oSens" min="1" max="10" value="5"></label></div>
+</div>
+
+<div id="pause" class="scr dim">
+ <h2>PAUSED</h2><p class="sub">Click or tap to resume. Your run is still in the queue anyway.</p>
+ <button class="btn" id="bResume">RESUME</button>
+ <button class="btn sm" id="bPShop">LAB SUPPLY STORE (G)</button>
+ <button class="lnk" id="bPRules">Rules and how to play</button>
+ <button class="lnk" id="bPGuide">Contamination field guide</button>
+ <div class="opts"><label><input type="checkbox" id="pMute">Mute</label><label>Look speed <input type="range" id="pSens" min="1" max="10" value="5"></label></div>
+ <button class="lnk" id="bBossKey">Boss key: show the fake spreadsheet</button>
+ <button class="lnk" id="bQuit">Quit to title (progress is saved)</button>
+</div>
+
+<div id="stats" class="scr dim"><div class="panel" style="max-width:780px">
+ <h2 id="stT">RUN COMPLETE</h2><div class="stats" id="stB"></div>
+ <h3>Leaderboard</h3><div class="lbBox"></div>
+ <button class="btn" id="bToShop">VISIT THE SUPPLY STORE</button></div></div>
+
+<div id="dead" class="scr dim"><div class="panel" style="max-width:600px">
+ <h2 style="color:#ff3ea5">SAMPLE DEGRADED</h2>
+ <p class="sub" id="dWhy">Your sample sat out too long. You keep every dollar you earned, but the PI is "disappointed."</p>
+ <div class="stats" id="dB"></div>
+ <h3>Leaderboard</h3><div class="lbBox"></div>
+ <button class="btn" id="bDeadShop">SUPPLY STORE &amp; RETRY</button></div></div>
+
+<div id="shop" class="scr dim"><div class="panel">
+ <h2>LAB SUPPLY STORE</h2>
+ <div class="sub">Grant money: <span class="cash" id="shCash"></span> &middot; Next up: <b id="shNext" style="color:#ffd88a"></b></div>
+ <div class="sub">TaqMan runs pay x3.4, so that is where the big upgrade money comes from.</div><h3>Upgrades</h3><div class="grid" id="shU"></div>
+ <h3>Quick supplies</h3><div class="grid" id="shC"></div>
+ <button class="btn" id="bGo">START THE NEXT RUN</button></div></div>
+
+<div id="quiz" class="scr dim2"><div class="panel">
+ <canvas id="qFace" width="110" height="120" style="float:left;margin:0 14px 6px 0;border-radius:10px;border:2px solid #1d6a70;background:#0a1a24"></canvas><div class="qtag" style="text-align:left">THE PI HAS A QUESTION</div>
+ <div id="qText" style="text-align:left"></div><div style="clear:both"></div><div id="qOpts"></div><div id="qRes"></div>
+ <button class="btn sm" id="bQuizGo" hidden>BACK TO THE BENCH</button></div></div>
+
+<div id="pip" class="scr dim2"><div class="panel">
+ <div class="qtag">THERMO SCIENTIFIC FINNPIPETTE: LOAD THE PLATE</div>
+ <p class="sub" id="pInfo">Press DISPENSE when the pink marker is inside the green zone. Fill 3 wells without a bubble.</p>
+ <div class="track"><div id="pZone"></div><div id="pMark"></div></div>
+ <div class="wells"><div class="well"></div><div class="well"></div><div class="well"></div></div>
+ <div class="sub" id="pMsg" style="min-height:24px"></div>
+ <button class="btn" id="bDisp">DISPENSE (Space)</button></div></div>
+
+<div id="rules" class="scr dim"><div class="panel">
+ <h2>HOW TO PLAY: THE RULES</h2>
+ <p class="sub"><b>Your goal:</b> find <b>every part of a qPCR reaction</b>, load the plate and run it on a <b>QuantStudio</b> instrument, all while fighting off <b>contamination</b>. Then analyze your data in <b>QuantStudio Design &amp; Analysis Software</b>. The better your data, the more grant money you earn for upgrades.</p>
+ <h3>Each run</h3>
+ <ol class="steps">
+  <li><b>Choose your chemistry:</b> <b>SYBR Green</b> (PowerTrack SYBR Green Master Mix) or <b>TaqMan</b> (TaqMan Fast Advanced Master Mix plus a TaqMan assay). It changes your parts list, your data quality and your payout.</li>
+  <li><b>Collect every part</b> of the reaction: master mix, primers or assay, cDNA made with SuperScript IV VILO, nuclease-free water, a MicroAmp plate, and later adhesive film and a reference-gene assay. The arrow at the top points to the next one.</li>
+  <li><b>Load the plate</b> at the Pipette Bench (press E). Time the dispense inside the green zone. Misses make your replicate wells drift apart.</li>
+  <li><b>Run to the QuantStudio</b> instrument to start the run. Each lab has a bigger model: QuantStudio 3, 5, 6 Pro, 7 Pro, 12K Flex.</li>
+  <li><b>Analyze in Design &amp; Analysis Software:</b> set the Ct threshold, check specificity, diagnose a QC flag. Right calls recover data quality.</li>
+ </ol>
+ <h3>Contamination is the enemy</h3>
+ <p>Contamination drifts, hunts, zig-zags, blinks, dashes, splits and lurks on the floor. <b>Hold the UV-C wand</b> (click or Space) to disinfect it. Every hit that lands costs sample integrity <b>and data quality</b>, by different amounts for SYBR and TaqMan. <b>Sixteen kinds</b>: run 1 has aerosol droplets, amplicon carryover, dust and primer-dimers; run 2 adds RNase, genomic DNA, skin flakes, bubbles, glove powder and cross-sample splashes; run 3 adds PCR inhibitors, bacterial DNA, evaporation and mycoplasma; run 4 adds control plasmid and fluorescent spills. <button class="lnk" id="bRGuide">Open the contamination field guide</button></p>
+ <h3>Why SYBR and TaqMan score differently</h3>
+ <table class="cmp"><tr><th></th><th>SYBR Green</th><th>TaqMan</th></tr>
+ <tr><td>What gives signal</td><td>The dye binds <b>any double-stranded DNA</b>: your target, primer-dimers, non-specific products, contamination.</td><td>A probe must <b>bind your exact target</b> and be cleaved by the polymerase (5-prime nuclease), separating reporter from quencher.</td></tr>
+ <tr><td>Data quality</td><td>Starts at 84% and tops out at 92%. Every kind of contaminating DNA adds signal. You need a melt curve to check specificity.</td><td>Starts at 98%. Unrelated aerosol DNA barely registers, and UNG in the master mix degrades old carryover amplicons.</td></tr>
+ <tr><td>Multiplexing</td><td>No: one target per well, since the dye cannot tell products apart.</td><td>Yes: different dyes (FAM, VIC, ABY, JUN) let you run several targets.</td></tr>
+ <tr><td>Cost and payout</td><td>Cheaper per new target (no probe). Payout x1.</td><td>A probe per target costs more, but specific data pays <b>x3.4</b>: that is your upgrade money.</td></tr></table>
+ <p class="sub">What stays the same: neither chemistry fixes RNase damage, inhibitors or bad pipetting. Game numbers are simplified for fun.</p>
+ <h3>Money and upgrades</h3>
+ <p>Payout = (run, speed and sample-integrity bonuses) x (chemistry multiplier) x (data quality). Spend it in the <b>Lab Supply Store</b> (press G any time): better UV-C decon, bleach spray, aerosol-barrier filter tips, UNG shield, a separate pre-PCR room, a longer-lasting UV battery and more. Your name and score go on the shared <b>top 10 leaderboard</b>.</p>
+ <h3>Controls</h3>
+ <p><b>W A S D</b> move &middot; <b>mouse / arrows</b> look &middot; <b>click or Space</b> UV wand &middot; <b>E</b> use &middot; <b>G</b> store &middot; <b>Tab</b> map &middot; <b>M</b> mute &middot; <b>P</b> pause &middot; <b>B</b> boss key &middot; <b>1 2 3</b> answers. On a phone: left thumb moves, right thumb looks, buttons on screen.</p>
+ <div class="disc">Independent educational game made for fun. It is not affiliated with or endorsed by Thermo Fisher Scientific. Product names are trademarks of Thermo Fisher Scientific and its affiliates.</div>
+ <div style="text-align:center"><button class="btn" id="bRulesGo">GOT IT</button></div></div></div>
+
+<div id="chem" class="scr dim"><div class="panel" style="max-width:1040px">
+ <h2>CHOOSE YOUR CHEMISTRY</h2><div class="sub" id="chRun"></div>
+ <div class="two">
+  <div class="card chc sy"><h4>SYBR GREEN</h4><span class="kit">PowerTrack SYBR Green Master Mix + two primers</span>
+   <span><b>Cheaper per new target</b> (no probe to order). A blue tracking dye turns green when you add sample, and you can run a melt curve afterwards.</span>
+   <b style="font:400 16px Impact;color:#ffd88a">WHY THE DATA IS LOWER QUALITY <span class="badge lo">starts 84%, max 92%</span></b>
+   <ul><li>SYBR Green fluoresces on <b>any double-stranded DNA</b>, so primer-dimers, non-specific products and contaminating DNA all add signal.</li><li>It cannot tell your target from those, so you must <b>check a melt curve</b>.</li><li>No multiplexing: one target per well.</li><li>Every contamination hit counts at full strength.</li></ul>
+   <span><b>Payout x1.</b></span><button class="btn" data-ch="sybr">RUN WITH SYBR [1]</button></div>
+  <div class="card chc tq"><h4>TAQMAN</h4><span class="kit">TaqMan Fast Advanced Master Mix + TaqMan assay (primers + probe)</span>
+   <span><b>More specific.</b> A probe must bind your exact target and be cleaved by the polymerase's 5-prime nuclease, which separates the reporter from the quencher. Costs more per target.</span>
+   <b style="font:400 16px Impact;color:#7ff5ea">WHY THE DATA IS HIGHER QUALITY <span class="badge hi">starts 98%, max 100%</span></b>
+   <ul><li>Primer-dimers and unrelated DNA <b>stay dark</b>: no probe match, no signal.</li><li>UNG in the master mix degrades old carryover amplicons.</li><li>Multiplex with different dyes later on.</li><li>Pays <b>x3.4</b>: a ton of grant money for decon upgrades.</li></ul>
+   <span><b>RNase, inhibitors and pipetting errors still hurt.</b></span><button class="btn" data-ch="taq">RUN WITH TAQMAN [2]</button></div>
+ </div>
+ <button class="lnk" id="bChRules">Read the rules again</button> <button class="lnk" id="bChGuide">Contamination field guide</button></div></div>
+
+<div id="ana" class="scr dim2"><div class="panel">
+ <div class="swbar"><span>QuantStudio Design &amp; Analysis Software</span><span id="anaN"></span></div>
+ <div class="in"><div class="qtag" id="anaH" style="text-align:left"></div>
+ <div id="anaTxt"></div>
+ <canvas id="anaCv" width="800" height="250"></canvas>
+ <div id="anaCtl" hidden><input type="range" id="anaThr" min="0" max="100" value="12" aria-label="Threshold"><button class="btn sm" id="bThr" style="margin:0">SET THRESHOLD</button><div id="anaCt"></div></div>
+ <div id="anaFlag"></div>
+ <div id="anaQ" hidden><div id="anaOpts"></div></div>
+ <div id="anaRes"></div>
+ <div style="text-align:center"><button class="btn sm" id="anaNext" hidden>NEXT STEP</button></div></div></div></div>
+
+<div id="guide" class="scr dim"><div class="panel">
+ <h2>CONTAMINATION FIELD GUIDE</h2>
+ <p class="sub">Sixteen things that ruin a qPCR run. Each hit costs sample integrity and <b>data quality</b>, but by different amounts for <b>SYBR</b> and <b>TaqMan</b>, because the chemistries read signal differently. Impacts are game values; the science is real.</p>
+ <div id="gdList"></div>
+ <div style="text-align:center"><button class="btn" id="bGuideGo">BACK</button></div></div></div>
+
+<div id="lbm" class="scr dim"><div class="panel" style="max-width:620px"><h2>LEADERBOARD</h2><p class="sub">Top 10 lab legends. Score = grant money earned + 1,000 per run completed + 50 per right quiz answer. TaqMan data pays x3.4.</p><div class="lbBox"></div><button class="btn sm" id="bLBClose">CLOSE</button></div></div>
+<div id="xl"><div class="bar">Q4_Reagent_Forecast_v9_FINAL_final.xlsx - Excel</div>
+<div class="rib">File &nbsp; Home &nbsp; Insert &nbsp; Page Layout &nbsp; Formulas &nbsp; Data &nbsp; Review &nbsp; View &nbsp; &nbsp; (press B to return)</div>
+<div class="fx">fx &nbsp; =SUMIFS(Bookings,Region,"Central",Stage,"Commit")</div><table id="xlt"></table></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const _TM=matchMedia('(pointer: coarse)').matches||(('ontouchstart' in window)&&navigator.maxTouchPoints>0&&!matchMedia('(any-pointer: fine)').matches);
+const W=_TM?640:800,H=_TM?360:450,PLANE=.8,S=W/(2*PLANE),MW=35,MH=35,TS=64,TR=2,TP=TS*TR;
+const cv=$('game');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+const img=cx.createImageData(W,H),buf=new Uint32Array(img.data.buffer),zbuf=new Float32Array(W);
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
+const TAU=Math.PI*2;
+const touchMode=matchMedia('(pointer: coarse)').matches||(('ontouchstart' in window)&&navigator.maxTouchPoints>0&&!matchMedia('(any-pointer: fine)').matches);
+if(touchMode)document.body.classList.add('touch');
+const TC={mx:0,my:0,stick:null,look:null,lx:0,ox:0,oy:0};
+function mkc(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+let seed=11;const srnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+/* ================= drawing helpers ================= */
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function ell(g,x,y,rx,ry,f,s,lw){g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw||2;g.stroke()}}
+function box(g,x,y,w,h,f,s,r){rr(g,x,y,w,h,r===undefined?3:r);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=2;g.stroke()}}
+function lgr(g,x0,y0,x1,y1,stops){const gr=g.createLinearGradient(x0,y0,x1,y1);stops.forEach((s,i)=>gr.addColorStop(i/(stops.length-1),s));return gr}
+function speck(g,n,a){for(let i=0;i<n;i++){g.fillStyle=srnd()<.5?`rgba(0,0,0,${srnd()*a})`:`rgba(255,255,255,${srnd()*a})`;g.fillRect(srnd()*TS|0,srnd()*TS|0,1,1)}}
+function tileLines(g,sz,col){g.strokeStyle=col;g.lineWidth=1;for(let i=0;i<=TS;i+=sz){g.beginPath();g.moveTo(i+.5,0);g.lineTo(i+.5,TS);g.moveTo(0,i+.5);g.lineTo(TS,i+.5);g.stroke()}}
+function txt(g,s,x,y,font,col,al){g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(s,x,y)}
+
+/* ================= wall textures ================= */
+const T={TILE:1,TILE2:2,BENCH:3,FRIDGE:4,CT:5,DNA:6,SERVER:7,SEQ:8,WINDOW:9,HAZARD:10,EXOFF:11,EXON:12,FROST:13,CORK:14,PANEL:15,WB:16,DA:17};
+const TEX=[];
+function mkTex(id,draw){const c=mkc(TP,TP),g=c.getContext('2d');g.scale(TR,TR);draw(g);TEX[id]=new Uint32Array(g.getImageData(0,0,TP,TP).data.buffer)}
+function drawTile(g){g.fillStyle='#e9f0f2';g.fillRect(0,0,TS,TS);tileLines(g,16,'#c3cfd4');g.fillStyle='#2a9d9a';g.fillRect(0,42,TS,22);tileLines(g,16,'#1f7a78');g.fillStyle='#e9f0f2';g.fillRect(0,40,TS,3);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,TS,2);speck(g,160,.08)}
+function drawExit(g,on){g.fillStyle=lgr(g,0,0,0,TS,['#6d7b86','#4b5863']);g.fillRect(0,0,TS,TS);
+ box(g,5,5,54,18,lgr(g,0,5,0,23,['#cfd8de','#9aa8b2']),'#2b353d',4);txt(g,'QUANTSTUDIO',32,17,'bold 7px Verdana','#27343c','center');
+ box(g,5,25,54,34,lgr(g,0,25,0,59,['#aab6bf','#78858f']),'#2b353d',4);
+ box(g,10,31,26,12,'#03141c','#1b2a33',2);txt(g,on?'READY':'WAIT',23,41,'bold 9px monospace',on?'#5dff9a':'#ffb000','center');
+ ell(g,46,36,4,4,on?'#5dff9a':'#ff3a3a');
+ for(let i=0;i<8;i++){ell(g,13+i*5,52,1.6,1.6,'#2b353d')}
+ if(on){g.strokeStyle='#5dff9a';g.lineWidth=3;g.strokeRect(1.5,1.5,TS-3,TS-3);g.fillStyle='rgba(93,255,154,.18)';g.fillRect(0,0,TS,TS)}speck(g,60,.08)}
+function buildTextures(){
+ mkTex(T.TILE,drawTile);
+ mkTex(T.TILE2,g=>{g.fillStyle='#dfe8ee';g.fillRect(0,0,TS,TS);tileLines(g,32,'#b9c7d0');g.fillStyle='#5b6b77';g.fillRect(0,56,TS,8);g.fillStyle='#7d8e9b';g.fillRect(0,56,TS,2);speck(g,200,.07)});
+ mkTex(T.BENCH,g=>{g.fillStyle='#44505b';g.fillRect(0,0,TS,TS);for(const y of [5,35]){box(g,4,y,56,26,'#56646f','#2a323a',3);box(g,22,y+10,20,4,'#cfd8dc','#222',2)}g.fillStyle='#8fa0ad';g.fillRect(0,0,TS,3);speck(g,200,.1)});
+ mkTex(T.FRIDGE,g=>{g.fillStyle=lgr(g,0,0,TS,0,['#d6dee3','#a6b4be','#c9d3d9']);g.fillRect(0,0,TS,TS);box(g,5,4,54,56,null,'#6d7b86',4);g.fillStyle='#6d7b86';g.fillRect(48,18,5,28);g.fillRect(31,4,2,56);
+  box(g,10,9,22,12,'#03141c','#1b2a33',2);txt(g,'-20C',21,19,'bold 9px monospace','#5dff9a','center');txt(g,'REAGENTS',32,56,'bold 6px Verdana','#31424d','center');speck(g,120,.08)});
+ mkTex(T.CT,g=>{drawTile(g);box(g,8,5,48,52,'#fff','#7a8a96',2);txt(g,'qPCR: Ct',32,14,'bold 7px Verdana','#1b3a44','center');g.strokeStyle='#445';g.lineWidth=1;g.beginPath();g.moveTo(13,20);g.lineTo(13,50);g.lineTo(51,50);g.stroke();
+  const cols=['#19a89d','#ff3ea5','#ff9f1a'];cols.forEach((c,k)=>{g.strokeStyle=c;g.lineWidth=1.6;g.beginPath();for(let x=0;x<=36;x++){const y=48-24/(1+Math.exp(-(x-(12+k*6))/2.4));x?g.lineTo(14+x,y):g.moveTo(14+x,y)}g.stroke()});
+  g.strokeStyle='#d22';g.setLineDash([3,2]);g.beginPath();g.moveTo(13,35);g.lineTo(51,35);g.stroke();g.setLineDash([])});
+ mkTex(T.DNA,g=>{drawTile(g);box(g,8,4,48,56,lgr(g,0,4,0,60,['#0b2a5a','#04102a']),'#7a8a96',2);for(let y=9;y<56;y+=2){const a=Math.sin(y/4.2)*14;g.fillStyle='#19d3c5';g.fillRect(32+a,y,3,2);g.fillStyle='#ff3ea5';g.fillRect(32-a,y,3,2);if(y%6===1){g.fillStyle='rgba(255,255,255,.45)';g.fillRect(Math.min(32+a,32-a)+3,y,Math.abs(2*a)-3,1)}}});
+ mkTex(T.SERVER,g=>{g.fillStyle='#0e131a';g.fillRect(0,0,TS,TS);for(let i=0;i<4;i++){const y=3+i*15;box(g,3,y,58,12,'#1b242e','#05080b',2);for(let k=0;k<7;k++){g.fillStyle=pick(['#3dff7a','#3dff7a','#ffb000','#2aa8ff','#ff3a3a']);g.fillRect(8+k*5,y+3,3,3)}g.fillStyle='#05080b';for(let k=0;k<5;k++)g.fillRect(40+k*4,y+3,2,6)}speck(g,80,.08)});
+ mkTex(T.SEQ,g=>{g.fillStyle='#e3eaee';g.fillRect(0,0,TS,TS);box(g,6,5,52,30,'#03213a','#8fa0ad',3);g.fillStyle='#19d3c5';for(let i=0;i<9;i++){const h=4+srnd()*18;g.fillRect(10+i*5,31-h,3,h)}txt(g,'GeneStudio S5',32,50,'bold 8px Verdana','#27343c','center');g.fillStyle='#19d3c5';g.fillRect(6,54,52,4);g.fillStyle='rgba(25,211,197,.35)';g.fillRect(6,51,52,10);speck(g,100,.06)});
+ mkTex(T.WINDOW,g=>{drawTile(g);box(g,6,5,52,46,'#cfd8dc','#6d7b86',2);g.fillStyle=lgr(g,0,9,0,47,['#6fc3ff','#dff3ff']);g.fillRect(10,9,44,38);g.fillStyle='#8fa6b8';for(let i=0;i<6;i++){const h=8+srnd()*16;g.fillRect(10+i*8,47-h,7,h)}g.fillStyle='#cfd8dc';g.fillRect(31,9,3,38);g.fillRect(10,27,44,3);g.fillStyle='#aeb9c1';g.fillRect(4,51,56,4)});
+ mkTex(T.HAZARD,g=>{g.fillStyle='#f2c500';g.fillRect(0,0,TS,TS);g.fillStyle='#161616';for(let i=-TS;i<TS*2;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+8,0);g.lineTo(i+8-TS,TS);g.lineTo(i-TS,TS);g.fill()}
+  ell(g,32,32,17,17,'#f2c500','#161616',3);for(let k=0;k<3;k++){const a=k*TAU/3-Math.PI/2;ell(g,32+Math.cos(a)*8,32+Math.sin(a)*8,5,5,null,'#161616',2.5)}ell(g,32,32,2.5,2.5,'#161616')});
+ mkTex(T.EXOFF,g=>drawExit(g,false));mkTex(T.EXON,g=>drawExit(g,true));
+ mkTex(T.FROST,g=>{g.fillStyle=lgr(g,0,0,TS,TS,['#cfeefa','#a7d6ea','#d8f2fb']);g.fillRect(0,0,TS,TS);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1;for(let i=0;i<14;i++){const x=srnd()*TS,y=srnd()*TS,l=4+srnd()*9;for(let a=0;a<3;a++){const an=a*Math.PI/3;g.beginPath();g.moveTo(x-Math.cos(an)*l,y-Math.sin(an)*l);g.lineTo(x+Math.cos(an)*l,y+Math.sin(an)*l);g.stroke()}}tileLines(g,32,'rgba(60,120,150,.35)');speck(g,200,.1)});
+ mkTex(T.CORK,g=>{g.fillStyle='#b08a5a';g.fillRect(0,0,TS,TS);speck(g,500,.25);g.strokeStyle='#6b4f2a';g.lineWidth=3;g.strokeRect(1.5,1.5,TS-3,TS-3);for(let i=0;i<6;i++){const x=6+(i%3)*19,y=7+((i/3)|0)*26;g.fillStyle=pick(['#fff','#ffe9a8','#bfe6ff','#ffc4dd']);g.fillRect(x,y,15,20);g.fillStyle='#555';for(let l=0;l<4;l++)g.fillRect(x+2,y+6+l*3,11,1);ell(g,x+7.5,y+2.5,1.8,1.8,'#d22')}});
+ mkTex(T.PANEL,g=>{g.fillStyle='#26323d';g.fillRect(0,0,TS,TS);tileLines(g,32,'#3d4d5a');g.fillStyle='#4a5c6a';for(const x of [3,35])for(const y of [3,35]){g.fillRect(x,y,2,2);g.fillRect(x+25,y,2,2);g.fillRect(x,y+25,2,2);g.fillRect(x+25,y+25,2,2)}g.fillStyle='#19d3c5';g.fillRect(0,31,TS,2);speck(g,200,.09)});
+ mkTex(T.WB,g=>{drawTile(g);box(g,4,8,56,40,'#fff','#9aa7b0',2);txt(g,'95 > 60 > 72',8,22,'bold 8px Verdana','#1456c8');txt(g,'x40 cycles',8,31,'8px Verdana','#1456c8');txt(g,'n=2 ???',8,42,'bold 9px Verdana','#d22');g.strokeStyle='#d22';g.lineWidth=1.4;g.beginPath();g.moveTo(36,36);g.quadraticCurveTo(46,30,54,40);g.stroke();g.fillStyle='#9aa7b0';g.fillRect(4,48,56,3)});
+}
+/* floors and ceilings */
+function mkFlat(c1,c2,grout,panel){const c=mkc(TP,TP),g=c.getContext('2d');g.scale(TR,TR);g.fillStyle=c1;g.fillRect(0,0,TS,TS);g.fillStyle=c2;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32);g.strokeStyle=grout;g.lineWidth=1;g.strokeRect(.5,.5,TS-1,TS-1);g.beginPath();g.moveTo(32.5,0);g.lineTo(32.5,TS);g.moveTo(0,32.5);g.lineTo(TS,32.5);g.stroke();
+ if(panel){g.fillStyle=panel;g.fillRect(12,12,40,40);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(14,14,36,36)}speck(g,260,.07);return new Uint32Array(g.getImageData(0,0,TP,TP).data.buffer)}
+const THEMES=[
+ {name:'The qPCR Teaching Lab',base:[T.TILE,T.TILE,T.TILE2],deco:[T.CT,T.DA,T.DNA,T.DA,T.CORK,T.WINDOW,T.WB],dp:.3,fl:['#c9d3d8','#b5c2c9','#8d9ca5'],cl:['#eef3f5','#dde6ea','#b8c6cd','#fff6d0'],fog:[214,228,236],fogD:19,minK:50},
+ {name:'The Reagent Cold Room',base:[T.FROST,T.FROST,T.TILE2],deco:[T.FRIDGE,T.FRIDGE,T.HAZARD,T.CT],dp:.34,fl:['#9ec6d8','#8cb7cb','#5f8da3'],cl:['#e0f2f9','#cfe6f0','#9ec3d3','#e8fbff'],fog:[170,208,232],fogD:15,minK:40},
+ {name:'Sequencing Core: Flow Cell Row',base:[T.TILE2,T.PANEL,T.PANEL],deco:[T.SEQ,T.SEQ,T.DNA,T.SERVER],dp:.32,fl:['#2b3a46','#25323d','#10181f'],cl:['#1a2430','#16202a','#0b1118','#0f4f5a'],fog:[10,20,30],fogD:12,minK:0},
+ {name:'The Data Analysis Closet',base:[T.PANEL,T.SERVER,T.PANEL],deco:[T.SERVER,T.DA,T.SERVER,T.DA,T.SEQ,T.WB],dp:.4,fl:['#14231a','#101c15','#060c08'],cl:['#0b140f','#0a110d','#050806','#14502a'],fog:[2,10,6],fogD:10.5,minK:0},
+ {name:'Core Facility Queue (You Are #47)',base:[T.TILE,T.PANEL,T.TILE2],deco:[T.HAZARD,T.CORK,T.WB,T.CT,T.WINDOW,T.SERVER],dp:.34,fl:['#d9c9a8','#cbbb99','#8c7f63'],cl:['#f3ecda','#e4dcc4','#bfb59a','#ffe28a'],fog:[40,34,50],fogD:14,minK:20}];
+function buildThemeTex(){for(const t of THEMES){t.FL=mkFlat(t.fl[0],t.fl[1],t.fl[2]);t.CL=mkFlat(t.cl[0],t.cl[1],t.cl[2],t.cl[3])}}
+
+/* ================= sprites ================= */
+const SPR={};
+const SR=2;
+function mkSpr(w,h,draw){const c=mkc(w*SR,h*SR),g=c.getContext('2d');g.scale(SR,SR);draw(g,w,h);return{w:w*SR,h:h*SR,px:new Uint32Array(g.getImageData(0,0,w*SR,h*SR).data.buffer)}}
+let runChem='sybr';
+const PARTS=[
+ {id:'mix',c:'#3ac9ff',n:{sybr:'PowerTrack SYBR Green Master Mix',taq:'TaqMan Fast Advanced Master Mix'}},
+ {id:'pri',c:'#ff4fa3',n:{sybr:'Invitrogen custom primers (forward + reverse)',taq:'TaqMan Gene Expression Assay (primers + probe)'}},
+ {id:'tem',c:'#ffd23a',n:'cDNA made with SuperScript IV VILO Master Mix'},
+ {id:'h2o',c:'#eaf6ff',n:'Nuclease-free water'},
+ {id:'plt',c:'#9fe3ff',n:'MicroAmp Optical 96-well Reaction Plate',w:.64,h:.48},
+ {id:'flm',c:'#b07dff',n:'MicroAmp Optical Adhesive Film',w:.5,h:.5},
+ {id:'ref',c:'#7dff6a',n:{sybr:'Reference-gene primers (endogenous control)',taq:'TaqMan Endogenous Control Assay'}}];
+PARTS.forEach(p=>Object.defineProperty(p,'name',{get(){return typeof p.n==='string'?p.n:p.n[runChem]}}));
+const REAG=PARTS;
+const CHEMS={sybr:{id:'sybr',label:'SYBR Green',base:84,cap:92,mult:1},taq:{id:'taq',label:'TaqMan',base:98,cap:100,mult:3.4}};
+const PEN={sybr:{aerosol:9,amplicon:12,dust:4,primerdimer:6,rnase:5,gdna:9,skin:7,bubble:4,glove:6,crosssample:10,inhib:6,bacteria:8,evap:5,mycoplasma:6,plasmid:14,fluor:6},
+ taq:{aerosol:1.5,amplicon:4,dust:4,primerdimer:.3,rnase:5,gdna:6,skin:4,bubble:4,glove:6,crosssample:9,inhib:6,bacteria:1,evap:5,mycoplasma:5,plasmid:12,fluor:6}};
+const NTCK={sybr:['aerosol','amplicon','gdna','primerdimer','skin','bacteria','plasmid','crosssample','dust'],taq:['amplicon','gdna','plasmid','crosssample','skin']};
+const BASEWHY={sybr:'SYBR Green cannot tell your product from primer-dimers or non-specific products, so even a clean run starts below 100% until a melt curve checks specificity.',taq:'A hydrolysis probe only gives signal on its intended target, so a clean run starts near the top.'};
+const CK={
+ aerosol:{lv:1,name:'Aerosol droplet',hp:1,dmg:8,spd:1,beh:'drift',sz:1,z:.22,hr:.6,shape:'cloud',c0:'#e4ffb0',c1:'#7fd13a',c2:'#3f8a18',g:'',
+  quip:'Aerosol droplet! Stray DNA from another sample landed in your wells.',
+  src:'Tiny droplets from pipetting, opening tubes or even talking carry DNA from one sample to another.',bh:'Drifts slowly and randomly.'},
+ amplicon:{lv:1,name:'Amplicon carryover',hp:1.5,dmg:11,spd:1.15,beh:'chase',aw:10,sz:1.05,z:.22,hr:.6,shape:'cloud',c0:'#ffd0f2',c1:'#ff3ea5',c2:'#8a1060',g:'DNA',
+  quip:'Amplicon carryover! Product from an old run is back in the lab.',
+  src:'PCR product from earlier runs: billions of copies of exactly your target. The classic PCR contaminant.',bh:'Hunts you once you get close.'},
+ dust:{lv:1,name:'Dust fibre',hp:.8,dmg:5,spd:.7,beh:'drift',sz:.75,z:.25,hr:.5,shape:'fiber',c0:'#e8e8e8',c1:'#a8a8b0',c2:'#505058',g:'',
+  quip:'Dust fibre! It carries stray DNA and clouds the optics.',
+  src:'Dust and fibres carry stray DNA and settle on seals and optics, adding fluorescence noise.',bh:'Drifts lazily, but there is a lot of it.'},
+ primerdimer:{lv:1,name:'Primer-dimer',hp:.6,dmg:5,spd:1.8,beh:'zig',bias:1,sz:.6,z:.2,hr:.45,shape:'pair',c0:'#c8ffe8',c1:'#19d3a0',c2:'#0a6a55',g:'',
+  quip:'Primer-dimer! Two primers stuck together and got extended.',
+  src:'Two primers anneal to each other and get extended into a short product. It forms inside the tube, but SYBR Green counts it as signal.',bh:'Comes in packs of three and zig-zags fast toward you.'},
+ rnase:{lv:2,name:'RNase',hp:1.2,dmg:9,spd:1,beh:'blink',sz:.9,z:.22,hr:.6,shape:'cloud',c0:'#ffe2a8',c1:'#ff9f1a',c2:'#8a4a00',g:'R',
+  quip:'RNase! It chews RNA, so your cDNA template just got worse.',
+  src:'RNases are everywhere (skin, dust, benches), very stable, and destroy RNA before it becomes cDNA.',bh:'Blinks to a new spot every few seconds.'},
+ gdna:{lv:2,name:'Genomic DNA',hp:1.2,dmg:9,spd:.8,beh:'chase',aw:8,sz:1.25,z:.22,hr:.7,shape:'strand',c0:'#c8e6ff',c1:'#3a9cff',c2:'#123a8a',g:'',
+  quip:'Genomic DNA! This is what lights up a no-RT control.',
+  src:'Genomic DNA carried into an RNA prep amplifies even without reverse transcription. A no-RT control reveals it.',bh:'Big and slow, relentless once it notices you.'},
+ skin:{lv:2,name:'Skin flake',hp:1,dmg:6,spd:.6,beh:'drift',sz:.8,z:.3,hr:.55,shape:'flake',c0:'#ffe6d2',c1:'#e8b48a',c2:'#8a5a3a',g:'',
+  quip:'Skin flake! Human DNA and keratin from the bench.',
+  src:'Shed skin cells carry human DNA and keratin. Gloves, masks and clean technique reduce it.',bh:'Floats down slowly in flakes.'},
+ bubble:{lv:2,name:'Air bubble',hp:.8,dmg:5,spd:.5,beh:'drift',sz:.65,z:.4,bob:.14,hr:.55,shape:'bubble',c0:'#e6f8ff',c1:'#9fd8ff',c2:'#3a7ab0',g:'',
+  quip:'Air bubble! It scatters light and makes the signal noisy.',
+  src:'Air bubbles in a well scatter the excitation and emission light, so fluorescence reads get noisy. Spin the plate down and pipette without introducing air.',bh:'Bobs up and down as it drifts.'},
+ glove:{lv:2,name:'Glove powder and fingerprint',hp:1,dmg:7,spd:0,beh:'static',sz:.95,z:0,hr:.62,shape:'smudge',c0:'#fff6d8',c1:'#e8d8a0',c2:'#8a7a40',g:'',
+  quip:'Glove powder and a fingerprint! Powder can inhibit PCR.',
+  src:'Powdered glove residue and fingerprint oils can inhibit PCR and add human DNA. Use powder-free nitrile gloves.',bh:'Sits on the floor like a trap. Do not step on it; clean it with the wand.'},
+ crosssample:{lv:2,name:'Cross-sample splash',hp:1,dmg:10,spd:1,beh:'dash',sz:.8,z:.25,hr:.6,shape:'tear',c0:'#ffe0b0',c1:'#ff7a2a',c2:'#8a2a00',g:'',
+  quip:'Cross-sample splash! A neighbor sample just jumped into your well.',
+  src:'Splashes and spills from neighboring wells or tubes contain real target, so the signal is real but belongs to another sample.',bh:'Waits, flashes a warning, then dashes at you in a straight line.'},
+ inhib:{lv:3,name:'PCR inhibitor',hp:1.8,dmg:10,spd:.7,beh:'chase',aw:7,sz:1.15,z:.22,hr:.62,shape:'cloud',c0:'#e8d2b0',c1:'#a0702e',c2:'#4a3010',g:'X',
+  quip:'PCR inhibitor! Ct values shift later and efficiency drops.',
+  src:'Heme, phenol, ethanol, salts or detergents carried over from sample prep slow the polymerase: Ct shifts later and efficiency drops.',bh:'Slow and tanky: takes longer to disinfect.'},
+ bacteria:{lv:3,name:'Bacterial DNA',hp:1,dmg:8,spd:1.25,beh:'chase',aw:9,sz:.85,z:.22,hr:.6,shape:'rod',c0:'#e0ffd0',c1:'#78c850',c2:'#2a6a20',g:'',
+  quip:'Bacterial DNA! A classic trace contaminant in reagents.',
+  src:'Bacterial DNA is a common trace contaminant in reagents and on surfaces.',bh:'A rod-shaped swimmer that speeds up when it spots you.'},
+ evap:{lv:3,name:'Evaporation wisp',hp:.8,dmg:6,spd:1.6,beh:'wisp',sz:.9,z:.32,hr:.55,shape:'wisp',c0:'#ffffff',c1:'#d8e8f0',c2:'#7a98a8',g:'',
+  quip:'Evaporation! A leaky seal is concentrating your reaction.',
+  src:'Poorly sealed wells lose water vapour, concentrating the reaction and upsetting the passive reference (the BADROX flag). Seal with MicroAmp adhesive film.',bh:'A fast, erratic steam wisp.'},
+ mycoplasma:{lv:3,name:'Mycoplasma',hp:1.2,dmg:6,spd:.55,beh:'split',sz:.7,z:.2,hr:.55,shape:'myco',c0:'#f0d0ff',c1:'#b060e8',c2:'#4a1a80',g:'',
+  quip:'Mycoplasma! It quietly changes how your cells behave.',
+  src:'Mycoplasma infects cell cultures and changes gene expression, and it escapes routine microscopy checks. Test your cultures regularly.',bh:'Splits into more mycoplasma every ten seconds or so until you disinfect it.'},
+ plasmid:{lv:4,name:'Control plasmid',hp:3,dmg:14,spd:.6,beh:'chase',aw:8,sz:1.5,z:.25,hr:.85,shape:'ring',c0:'#ffd8d8',c1:'#e83a3a',c2:'#701010',g:'',
+  quip:'Control plasmid! A huge amount of target just hit your bench.',
+  src:'Positive-control plasmid is an enormous amount of your target; a tiny aerosol of it can light up every NTC. Keep it far from the pre-PCR area.',bh:'Huge, slow and very tough.'},
+ fluor:{lv:4,name:'Fluorescent spill',hp:1.5,dmg:7,spd:0,beh:'static',sz:1.15,z:0,hr:.7,em:true,shape:'spill',c0:'#d8ff90',c1:'#5dff3a',c2:'#1a8a10',g:'',
+  quip:'Fluorescent spill! The background just went off the charts.',
+  src:'Fluorescent dye or fluorescent dust raises the background and can saturate the detector (the OFFSCALE flag).',bh:'A glowing puddle on the floor. Clean it with the wand.'}};
+const WHY={
+ sybr:{aerosol:'SYBR Green fluoresces on ANY double-stranded DNA, so stray aerosol DNA adds signal even though it is not your target.',
+  amplicon:'Old amplicons contain exactly what your primers amplify, so they add real signal you cannot tell apart from your sample.',
+  dust:'Dust carries stray DNA that SYBR counts, and it adds optical noise on the seal and plate.',
+  primerdimer:'SYBR Green binds primer-dimers just like your product, so they add false signal. They show up as a low-temperature melt peak and in the NTC.',
+  rnase:'RNase degrades RNA before reverse transcription, so there is less cDNA and every Ct shifts later.',
+  gdna:'Genomic DNA is double-stranded, so SYBR lights up on it. A no-RT control is how you catch it.',
+  skin:'Shed skin carries human DNA. SYBR counts all of it, and a human-gene assay will amplify it too.',
+  bubble:'Bubbles scatter light, so the read gets noisy. This is an optical problem that hits SYBR and TaqMan alike.',
+  glove:'Powder residue can inhibit the polymerase and fingerprints add human DNA, which SYBR counts.',
+  crosssample:'A splash from a neighbor carries real target, so the signal is real but wrong. Chemistry cannot fix technique.',
+  inhib:'Inhibitors slow the polymerase, so Ct shifts later and efficiency drops.',
+  bacteria:'Bacterial DNA is double-stranded, so SYBR counts it, and primers can mis-prime on it.',
+  evap:'Evaporation concentrates the reaction and disturbs the passive reference, whatever the chemistry.',
+  mycoplasma:'Mycoplasma changes the cells\' gene expression, so the biology is already off, and SYBR also counts its DNA.',
+  plasmid:'Plasmid is your exact target in huge amounts. A few molecules light up the NTC, and SYBR cannot tell it from a real sample.',
+  fluor:'Fluorescent contamination raises the background for every dye. A background calibration can address instrument background.'},
+ taq:{aerosol:'The probe only lights up on your exact target sequence, so unrelated aerosol DNA barely registers.',
+  amplicon:'Old amplicons still match your assay, but UNG in the master mix degrades dU-containing carryover before cycling, so most of it is neutralized.',
+  dust:'The probe ignores dust DNA, but dust on the seal or optics still adds optical noise.',
+  primerdimer:'Primer-dimers lack the probe\'s target sequence, so the probe stays dark and they barely register.',
+  rnase:'RNase degrades RNA before reverse transcription, so there is less cDNA and every Ct shifts later. A probe cannot fix a bad template.',
+  gdna:'Genomic DNA can still contain your target, so the probe can still read it. A no-RT control is how you catch it.',
+  skin:'Shed human DNA can contain the same human target the probe looks for, so the probe can read it.',
+  bubble:'Bubbles scatter light, so the read gets noisy. This is an optical problem that hits SYBR and TaqMan alike.',
+  glove:'Powder residue can inhibit the polymerase. A probe cannot fix inhibition.',
+  crosssample:'A splash from a neighbor carries your real target, so the probe lights up too. Chemistry cannot fix technique.',
+  inhib:'Inhibitors slow the polymerase, so Ct shifts later and efficiency drops. A probe cannot fix inhibition.',
+  bacteria:'A probe designed for your target has no match in bacterial DNA, so it mostly stays dark.',
+  evap:'Evaporation concentrates the reaction and disturbs the passive reference, whatever the chemistry.',
+  mycoplasma:'The assay is specific, but mycoplasma changes the cells\' gene expression, so the biology is off. Test your cultures.',
+  plasmid:'Plasmid is your exact target in huge amounts, so the probe lights up too. Keep positive controls away from the pre-PCR area.',
+  fluor:'Fluorescent contamination raises the background for every dye. A background calibration can address instrument background.'}};
+const INSTR=['QuantStudio 3','QuantStudio 5','QuantStudio 6 Pro','QuantStudio 7 Pro','QuantStudio 12K Flex'];
+const KS=[];{const a=Object.keys(CK);for(let l=1;l<=5;l++)KS.push(a.filter(k=>CK[k].lv<=Math.min(l,4)))}
+const KINDSET=KS;
+let KOFF=0;
+
+function buildCloudSprites(){
+ const eyes=(g,y,sc)=>{sc=sc||1;ell(g,48-10*sc,y,8*sc,10*sc,'#fff','#111',2);ell(g,48+10*sc,y,8*sc,10*sc,'#fff','#111',2);ell(g,50-10*sc,y+3*sc,3.6*sc,5*sc,'#111');ell(g,50+10*sc,y+3*sc,3.6*sc,5*sc,'#111');g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.moveTo(48-20*sc,y-10*sc);g.lineTo(48-4*sc,y-5*sc);g.moveTo(48+20*sc,y-10*sc);g.lineTo(48+4*sc,y-5*sc);g.stroke()};
+ const mouth=(g,y,w)=>{g.strokeStyle='#111';g.lineWidth=2.5;g.beginPath();g.moveTo(48-w,y);for(let i=0;i<5;i++)g.lineTo(48-w+i*w/2.5+w/5,i%2?y:y+5);g.stroke()};
+ const rad=(g,x,y,r,P,h)=>{const q=g.createRadialGradient(x-r*.2,y-r*.25,1,x,y,r);q.addColorStop(0,h?'#fff':P[0]);q.addColorStop(.62,h?'#ffd0ea':P[1]);q.addColorStop(1,h?'#ff9fd0':P[2]);return q};
+ const blob=(g,x,y,r,P,h)=>{g.fillStyle=rad(g,x,y,r,P,h);g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1.2;g.stroke()};
+ const hl=g=>{g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(36,28,8,3.6,-.5,0,TAU);g.fill()};
+ const SHP={
+  cloud:(g,P,h,f)=>{const o=f?3:0;for(const [x,y,r] of [[48,50,30],[28,58,20],[68,58,20],[38,34,19],[60,34,19],[48,72,18]])blob(g,x,y,r+o*(x>48?1:-.5),P,h);hl(g);eyes(g,48);mouth(g,68,14)},
+  pair:(g,P,h,f)=>{blob(g,30,58,20+(f?2:0),P,h);blob(g,66,50,18,P,h);g.strokeStyle=P[2];g.lineWidth=6;g.beginPath();g.moveTo(40,56);g.lineTo(56,52);g.stroke();eyes(g,52,.7)},
+  flake:(g,P,h,f)=>{g.fillStyle=rad(g,48,50,40,P,h);g.beginPath();[[14,44],[30,18],[56,14],[80,30],[84,58],[66,82],[36,84],[18,66]].forEach(([x,y],i)=>i?g.lineTo(x+(f?2:0),y):g.moveTo(x,y));g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;g.stroke();g.strokeStyle='rgba(120,70,40,.4)';for(let i=0;i<4;i++){g.beginPath();g.moveTo(24,34+i*12);g.quadraticCurveTo(48,28+i*12,74,36+i*12);g.stroke()}eyes(g,50);mouth(g,70,12)},
+  fiber:(g,P,h,f)=>{g.strokeStyle=h?'#fff':P[2];g.lineWidth=2;for(let i=0;i<14;i++){const a=i/14*TAU+(f?.15:0),r1=22,r2=36+((i*7)%9);g.beginPath();g.moveTo(48+Math.cos(a)*r1,50+Math.sin(a)*r1);g.quadraticCurveTo(48+Math.cos(a+.4)*(r2-6),50+Math.sin(a+.4)*(r2-6),48+Math.cos(a+.2)*r2,50+Math.sin(a+.2)*r2);g.stroke()}blob(g,48,50,26,P,h);eyes(g,48,.9);mouth(g,64,10)},
+  rod:(g,P,h,f)=>{g.strokeStyle=P[2];g.lineWidth=3;g.beginPath();g.moveTo(84,50);for(let i=0;i<=6;i++)g.lineTo(84+i*2.4,50+(i%2?-8:8)*(f?-1:1)*(1-i/9));g.stroke();g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=2;for(let i=0;i<8;i++){g.beginPath();g.moveTo(14+i*9,34);g.lineTo(12+i*9,28);g.moveTo(14+i*9,66);g.lineTo(12+i*9,72);g.stroke()}g.fillStyle=lgr(g,0,32,0,68,h?['#fff','#ffd0ea','#ff9fd0']:[P[0],P[1],P[2]]);rr(g,8,32,76,36,18);g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;g.stroke();eyes(g,48,.8);mouth(g,60,10)},
+  bubble:(g,P,h,f)=>{const q=g.createRadialGradient(38,34,2,48,50,34);q.addColorStop(0,'#fff');q.addColorStop(.5,h?'#ffe0f4':P[0]);q.addColorStop(1,h?'#ff9fd0':P[1]);g.fillStyle=q;g.beginPath();g.arc(48,50,32+(f?2:0),0,TAU);g.fill();g.strokeStyle=h?'#ff9fd0':P[2];g.lineWidth=3;g.stroke();g.fillStyle='#fff';g.beginPath();g.ellipse(36,36,9,5,-.6,0,TAU);g.fill();g.beginPath();g.arc(62,66,3,0,TAU);g.fill();eyes(g,52,.7);mouth(g,68,8)},
+  wisp:(g,P,h,f)=>{[[48,70,16],[40,54,18],[58,48,16],[46,32,15],[56,18,10]].forEach(([x,y,r],i)=>blob(g,x+(f?(i%2?3:-3):0),y,r,P,h));eyes(g,52,.75);mouth(g,66,8)},
+  smudge:(g,P,h,f)=>{ell(g,48,76,40,15,h?'#fff':P[1],P[2],2);g.strokeStyle=h?'#ffd0ea':P[2];g.lineWidth=1.5;for(let i=1;i<5;i++){g.beginPath();g.ellipse(48,76,40-i*7,15-i*2.6,0,Math.PI*1.1,Math.PI*2.9);g.stroke()}g.fillStyle='#fff';for(let i=0;i<18;i++)g.fillRect(10+((i*37)%76),64+((i*53)%24),2,2);ell(g,48,74,6,3,P[0])},
+  spill:(g,P,h,f)=>{const q=g.createRadialGradient(48,76,2,48,76,44);q.addColorStop(0,h?'#fff':P[0]);q.addColorStop(.6,h?'#ffd0ea':P[1]);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.beginPath();g.ellipse(48,76,46,18,0,0,TAU);g.fill();for(const [x,y,r] of [[20,68,4],[78,70,5],[60,62,3],[34,84,3.5]])ell(g,x,y+(f?2:0),r,r,h?'#fff':P[0],P[2],1);g.strokeStyle=h?'#fff':P[0];g.lineWidth=2;g.beginPath();g.ellipse(48,76,30,11,0,0,TAU);g.stroke()},
+  myco:(g,P,h,f)=>{for(const [x,y,r] of [[48,52,20],[26,62,12],[70,64,13],[34,34,11],[64,34,12],[50,78,9]])blob(g,x+(f?1:-1),y,r,P,h);eyes(g,52,.65)},
+  ring:(g,P,h,f)=>{g.lineWidth=18;g.strokeStyle=lgr(g,10,10,86,86,h?['#fff','#ffd0ea','#ff9fd0']:[P[0],P[1],P[2]]);g.beginPath();g.arc(48,50,30+(f?2:0),0,TAU);g.stroke();g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(48,50,39,0,TAU);g.stroke();g.beginPath();g.arc(48,50,21,0,TAU);g.stroke();eyes(g,50,.8);mouth(g,66,9)},
+  strand:(g,P,h,f)=>{const ph=f?.8:0;for(let x=6;x<=90;x+=4){const y1=50+Math.sin(x/9+ph)*22,y2=50-Math.sin(x/9+ph)*22;g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.beginPath();g.moveTo(x,y1);g.lineTo(x,y2);g.stroke()}for(const [s,c] of [[1,P[1]],[-1,P[0]]]){g.strokeStyle=h?'#fff':c;g.lineWidth=6;g.beginPath();for(let x=4;x<=92;x+=2){const y=50+s*Math.sin(x/9+ph)*22;x===4?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}blob(g,48,50,18,P,h);eyes(g,48,.65);mouth(g,60,8)},
+  tear:(g,P,h,f)=>{g.fillStyle=rad(g,48,60,34,P,h);g.beginPath();g.moveTo(48,6);g.bezierCurveTo(48,28,78,44,78,64);g.arc(48,64,30,0,Math.PI,false);g.bezierCurveTo(18,44,48,28,48,6);g.fill();g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1.5;g.stroke();for(const [x,y,r] of [[12,40,4],[84,44,3],[8,60,2.5]])ell(g,x,y+(f?3:0),r,r,h?'#fff':P[1]);eyes(g,62,.85);mouth(g,78,10)}};
+ for(const kd in CK){const K=CK[kd],P=[K.c0,K.c1,K.c2],flat=K.shape==='smudge'||K.shape==='spill';for(const k of [0,1,2])SPR['c_'+kd+k]=mkSpr(96,96,g=>{const h=k===2,f=k===1;
+  if(!flat){const hg=g.createRadialGradient(48,52,8,48,52,48);hg.addColorStop(0,h?'rgba(255,200,240,.45)':K.c1+'66');hg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hg;g.fillRect(0,0,96,96)}
+  SHP[K.shape](g,P,h,f);
+  if(K.g){g.font='bold 13px Impact';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#1a1a1a';g.strokeText(K.g,48,25);g.fillStyle='#fff';g.fillText(K.g,48,25)}
+  if(h)txt(g,'!',48,14,'bold 16px Impact','#ff3ea5','center')})}
+ SPR.tube_plt=mkSpr(64,48,g=>{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(32,43,28,4,0,0,TAU);g.fill();
+  box(g,3,6,58,34,lgr(g,0,6,0,40,['#f4fbff','#c4e4f5']),'#4e7a90',4);g.fillStyle='#4e7a90';g.beginPath();g.moveTo(3,6);g.lineTo(11,6);g.lineTo(3,14);g.fill();
+  for(let r=0;r<6;r++)for(let c=0;c<10;c++)ell(g,12+c*4.9,13+r*4.6,1.7,1.7,(r+c)%7===0?'#19d3c5':'#a9cfe0','#6c97ad',.5);txt(g,'MicroAmp',32,46,'bold 6px Verdana','#7fd6ff','center')});
+ SPR.tube_flm=mkSpr(48,48,g=>{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(24,43,18,3.5,0,0,TAU);g.fill();
+  g.fillStyle=lgr(g,6,0,42,0,['#9a7fd0','#e6d7ff','#7a5fb0']);g.fillRect(6,12,36,28);ell(g,24,40,18,5,'#7a5fb0','#3a2a60',1.5);ell(g,24,12,18,5,'#efe4ff','#3a2a60',1.5);ell(g,24,12,6,2.2,'#3a2a60');
+  g.fillStyle='rgba(255,255,255,.5)';g.fillRect(10,14,3,24);txt(g,'FILM',24,31,'bold 7px Verdana','#fff','center')})}
+
+function drawDA(g){drawTile(g);box(g,5,5,54,38,lgr(g,0,5,0,43,['#1d2d3c','#0a121a']),'#8fa0ad',3);g.fillStyle='#2b6ea8';g.fillRect(7,7,50,7);txt(g,'QuantStudio D&A',32,13,'bold 5.5px Verdana','#fff','center');
+ g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(let y=18;y<40;y+=6){g.beginPath();g.moveTo(9,y+.5);g.lineTo(55,y+.5);g.stroke()}
+ ['#19d3c5','#3ab0ff','#7ff5ea','#ff9f1a'].forEach((c,k)=>{g.strokeStyle=c;g.lineWidth=1.3;g.beginPath();for(let x=0;x<=44;x++){const y=40-20/(1+Math.exp(-(x-(16+k*4))/2.2));x?g.lineTo(10+x,y):g.moveTo(10+x,y)}g.stroke()});
+ g.strokeStyle='#ff3ea5';g.setLineDash([2,2]);g.beginPath();g.moveTo(9,32.5);g.lineTo(55,32.5);g.stroke();g.setLineDash([]);
+ box(g,25,43,14,5,'#8fa0ad','#33414b',1);box(g,16,48,32,4,'#6d7b86','#33414b',1);for(let i=0;i<5;i++)ell(g,22+i*5,50,1,1,'#19d3c5')}
+
+function person(g,w,h,o,f){const x=w/2,leg=f==='walk0'?4:f==='walk1'?-4:0;
+ g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,h-4,18,4,0,0,TAU);g.fill();
+ box(g,x-12,76+Math.max(0,-leg),9,28-Math.max(0,-leg),o.legs,'#111',2);box(g,x+3,76+Math.max(0,leg),9,28-Math.max(0,leg),o.legs,'#111',2);box(g,x-14,100+Math.max(0,-leg),13,6,'#222','#000',2);box(g,x+2,100+Math.max(0,leg),13,6,'#222','#000',2);
+ box(g,x-19,38,38,46,o.coat,'#8b99a3',6);g.fillStyle=o.shirt;g.beginPath();g.moveTo(x-6,38);g.lineTo(x+6,38);g.lineTo(x,56);g.fill();
+ box(g,x-26,42,9,32,o.coat,'#8b99a3',4);ell(g,x-22,76,4.5,4.5,o.skin,'#8a6a4a',1.5);
+ if(o.clip){g.save();g.translate(x+20,54);g.rotate(.12);box(g,0,0,22,28,'#9b6a3a','#4a3018',2);box(g,3,4,16,21,'#fff','#bbb',1);g.fillStyle='#555';for(let i=0;i<4;i++)g.fillRect(5,8+i*4,12,1);ell(g,11,1,4,2,'#aaa');g.restore();box(g,x+17,42,9,24,o.coat,'#8b99a3',4)}
+ else{box(g,x+17,42,9,32,o.coat,'#8b99a3',4);ell(g,x+22,76,4.5,4.5,o.skin,'#8a6a4a',1.5)}
+ if(o.badge){box(g,x-4,44,9,12,'#fff','#222',1);g.fillStyle='#19d3c5';g.fillRect(x-3,46,7,3);g.fillStyle='#222';g.fillRect(x-1,38,2,6)}
+ if(o.tote){box(g,x-34,66,18,22,'#c9a56a','#6a4a1a',3);g.strokeStyle='#6a4a1a';g.lineWidth=2;g.beginPath();g.arc(x-25,66,6,Math.PI,0);g.stroke()}
+ if(o.gus){gusHead(g,x,25,1,f==='happy')}else{
+ ell(g,x,25,14,15,o.skin,'#8a6a4a',1.5);
+ g.fillStyle=o.hair;g.beginPath();g.ellipse(x,16,15,10,0,Math.PI,TAU);g.fill();if(o.wild){for(const s of [-1,1]){ell(g,x+s*14,22,5,8,o.hair)}}
+ g.strokeStyle='#222';g.lineWidth=1.6;ell(g,x-5.5,25,4.6,4.6,'rgba(255,255,255,.7)','#222',1.6);ell(g,x+5.5,25,4.6,4.6,'rgba(255,255,255,.7)','#222',1.6);g.beginPath();g.moveTo(x-1,25);g.lineTo(x+1,25);g.stroke();
+ g.fillStyle='#222';ell(g,x-5.5,25,1.4,1.4,'#222');ell(g,x+5.5,25,1.4,1.4,'#222');
+ g.strokeStyle='#5a2a1a';g.lineWidth=1.8;g.beginPath();if(f==='happy'||o.smile){g.arc(x,31,5,.15*Math.PI,.85*Math.PI)}else{g.moveTo(x-4,35);g.quadraticCurveTo(x,31,x+4,35)}g.stroke()}
+}
+/* friendly cartoon professor face (used for every PI) */
+function gusHead(g,x,y,k,big){g.save();g.translate(x,y);g.scale(k,k);
+ ell(g,-14,1,3.2,5,'#e3a982','#8a5a3a',1.2);ell(g,14,1,3.2,5,'#e3a982','#8a5a3a',1.2);
+ ell(g,0,1,13.5,16,lgr(g,-12,-12,12,16,['#f4c9a4','#e6ad86']),'#8a5a3a',1.5);
+ g.fillStyle='#a5aaaf';g.strokeStyle='#5f656b';g.lineWidth=1.3;g.beginPath();g.moveTo(-14.5,-1);g.bezierCurveTo(-18,-14,-8,-21,2,-19);g.bezierCurveTo(12,-21,19,-13,14.5,-1);g.bezierCurveTo(13,-8,9,-11,3,-11.5);g.bezierCurveTo(-3,-9,-9,-9,-12,-4);g.closePath();g.fill();g.stroke();
+ g.strokeStyle='#d9dde0';g.lineWidth=1.1;g.beginPath();g.moveTo(-9,-15);g.quadraticCurveTo(-2,-19,6,-16);g.moveTo(-12,-10);g.quadraticCurveTo(-5,-15,3,-13);g.stroke();
+ g.strokeStyle='#7d838a';g.lineWidth=1.8;g.beginPath();g.moveTo(-9,-4.5);g.quadraticCurveTo(-5.5,-6.5,-2.5,-4.8);g.moveTo(2.5,-4.8);g.quadraticCurveTo(5.5,-6.5,9,-4.5);g.stroke();
+ for(const sx of [-5.5,5.5]){ell(g,sx,-0.5,3.4,3.1,'#fff','#5a4a3a',.9);ell(g,sx,-.3,1.9,1.9,'#4f86c8');ell(g,sx,-.3,.9,.9,'#102030');g.fillStyle='#fff';g.fillRect(sx+.2,-1.2,.8,.8)}
+ g.strokeStyle='#b8785a';g.lineWidth=1.1;g.beginPath();g.moveTo(.3,2);g.quadraticCurveTo(2.3,5,0,6.3);g.stroke();
+ g.fillStyle='rgba(255,130,110,.22)';g.beginPath();g.arc(-8,6,3,0,TAU);g.arc(8,6,3,0,TAU);g.fill();
+ g.strokeStyle='#8a3a2a';g.lineWidth=1.5;g.beginPath();if(big){g.fillStyle='#fff';g.arc(0,8.5,5.2,.1*Math.PI,.9*Math.PI);g.closePath();g.fill();g.stroke()}else{g.arc(0,7.5,4.6,.18*Math.PI,.82*Math.PI);g.stroke()}
+ g.restore()}
+function buildSprites(){
+ for(const r of REAG.filter(r=>r.id!=='plt'&&r.id!=='flm'))SPR['tube_'+r.id]=mkSpr(40,64,(g,w,h)=>{box(g,11,3,18,9,'#333','#000',2);g.fillStyle='rgba(223,243,255,.85)';rr(g,13,10,14,46,6);g.fill();g.strokeStyle='#6d8a99';g.lineWidth=1.5;g.stroke();g.fillStyle=r.c;rr(g,14.5,28,11,26.5,5);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.fillRect(16,14,2,36);box(g,13,20,14,9,'#fff','#555',1);g.fillStyle=r.c;g.fillRect(15,22,10,2);g.fillStyle='#fff';g.globalAlpha=.9;g.fillRect(31,6,2,8);g.fillRect(28,9,8,2);g.globalAlpha=1});
+ SPR.coin=mkSpr(40,40,g=>{ell(g,20,20,17,17,lgr(g,6,6,34,34,['#fff1a0','#ffc400','#b07a00']),'#7a5400',2.5);ell(g,20,20,12,12,null,'#b07a00',1.5);txt(g,'$',20,27,'bold 20px Impact','#7a5400','center')});
+ SPR.coffee=mkSpr(44,52,g=>{g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=2;for(const x of [15,22,29]){g.beginPath();g.moveTo(x,14);g.bezierCurveTo(x-5,9,x+5,5,x,0);g.stroke()}box(g,8,16,26,30,'#f4f1ea','#5a4a3a',4);box(g,8,16,26,9,'#7a4a2a','#5a4a3a',3);g.strokeStyle='#5a4a3a';g.lineWidth=3;g.beginPath();g.arc(36,30,7,-1.2,1.2);g.stroke();txt(g,'PI',21,40,'bold 9px Verdana','#a33','center')});
+ SPR.pizza=mkSpr(52,48,g=>{g.fillStyle='#e8b04a';g.strokeStyle='#8a5a1a';g.lineWidth=2;g.beginPath();g.moveTo(26,44);g.lineTo(4,10);g.quadraticCurveTo(26,-2,48,10);g.closePath();g.fill();g.stroke();g.fillStyle='#d6402a';for(const [x,y] of [[18,18],[30,14],[26,28],[22,35],[34,24]])ell(g,x,y,4,4,'#d6402a','#8a1a10',1);g.fillStyle='#4a8a2a';g.fillRect(14,24,3,2);g.fillRect(34,32,3,2)});
+ SPR.gloves=mkSpr(48,48,g=>{g.fillStyle='#4aa8ff';g.strokeStyle='#1a5aa0';g.lineWidth=2;rr(g,12,22,24,22,5);g.fill();g.stroke();for(let i=0;i<4;i++){rr(g,12+i*6,4+(i===1||i===2?-2:2),6,24,3);g.fill();g.stroke()}rr(g,4,26,10,8,4);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.5)';g.fillRect(16,26,3,12)});
+ buildCloudSprites();
+ for(const k of [0,1])SPR['roomba'+k]=mkSpr(96,64,(g,w,h)=>{g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(48,56,42,6,0,0,TAU);g.fill();ell(g,48,44,44,16,lgr(g,0,28,0,60,['#5b6d79','#2a343c']),'#12191e',2);ell(g,48,38,38,14,lgr(g,0,24,0,52,['#9fb3c0','#566874']),'#12191e',2);
+  ell(g,48,34,9,6,'#06141c','#12191e',1.5);ell(g,48,34,5,3,k?'#7ff5ea':'#19d3c5');g.fillStyle='#ffd23a';g.save();g.translate(14,52);g.rotate(k?.6:-.3);g.fillRect(-9,-2,18,4);g.restore();g.save();g.translate(82,52);g.rotate(k?-.3:.6);g.fillRect(-9,-2,18,4);g.restore();
+  g.fillStyle='#ff3a3a';g.fillRect(24,40,5,5);g.fillStyle='#ffb000';g.beginPath();g.moveTo(48,3);g.lineTo(60,24);g.lineTo(36,24);g.closePath();g.fill();g.strokeStyle='#222';g.lineWidth=1.5;g.stroke();txt(g,'!',48,21,'bold 14px Verdana','#222','center')});
+ const PI0={coat:'#f6f8fa',shirt:'#7fb0ee',legs:'#3b4a66',skin:'#e6ad86',hair:'#a5aaaf',clip:true,gus:true,badge:false};
+ for(const f of ['walk0','walk1','happy'])SPR['pi_'+f]=mkSpr(84,112,(g,w,h)=>person(g,w,h,PI0,f));
+ SPR.rep=mkSpr(84,112,(g,w,h)=>person(g,w,h,{coat:'#19d3c5',shirt:'#fff',legs:'#2b3a55',skin:'#e0ac86',hair:'#5a3a22',badge:true,tote:true,smile:true},'happy'));
+ SPR.repDone=mkSpr(84,112,(g,w,h)=>person(g,w,h,{coat:'#19d3c5',shirt:'#fff',legs:'#2b3a55',skin:'#e0ac86',hair:'#5a3a22',badge:true,tote:true,smile:true},'happy'));
+ for(const done of [0,1])SPR['station'+done]=mkSpr(112,112,(g,w,h)=>{g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(56,106,50,6,0,0,TAU);g.fill();
+  box(g,8,62,96,42,lgr(g,0,62,0,104,['#dfe7ec','#9aa9b4']),'#33414b',5);box(g,14,68,84,30,'#2e3d47','#1a242b',3);box(g,22,72,52,22,'#f4f7f9','#8a98a3',2);
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++)ell(g,29+c*8.6,78+r*5,2.2,1.8,done&&r<3?'#19d3c5':'#c7d2da');
+  box(g,78,74,16,12,'#03141c','#000',2);txt(g,done?'OK':'...',86,83,'bold 8px monospace',done?'#5dff9a':'#ffb000','center');
+  box(g,8,26,96,10,lgr(g,0,26,0,36,['#c4cfd7','#8795a0']),'#33414b',3);box(g,56,34,9,38,'#8795a0','#33414b',2);box(g,58,66,5,8,'#cfd8dc','#33414b',1);
+  box(g,10,6,92,14,'#e8eef1','#33414b',4);g.fillStyle=done?'#5dff9a':'#19d3c5';g.fillRect(16,11,80,4);txt(g,'PIPETTE BENCH',56,30,'bold 8px Verdana','#27343c','center');
+  if(done){ell(g,92,24,12,12,'#5dff9a','#0e5a2a',2);g.strokeStyle='#0e5a2a';g.lineWidth=3;g.beginPath();g.moveTo(86,24);g.lineTo(91,29);g.lineTo(99,19);g.stroke()}});
+ SPR.plant=mkSpr(48,80,g=>{box(g,12,56,24,22,'#b0613c','#5a2a14',3);g.fillStyle='#4a8a2a';for(const [x,y,rx,ry,rot] of [[24,38,6,22,0],[14,42,5,18,-.6],[34,42,5,18,.6],[18,30,5,16,-.3],[30,30,5,16,.3]]){g.save();g.translate(x,y);g.rotate(rot);g.beginPath();g.ellipse(0,0,rx,ry,0,0,TAU);g.fillStyle='#3f9a35';g.fill();g.strokeStyle='#1f5a1a';g.lineWidth=1.5;g.stroke();g.restore()}});
+ SPR.centrifuge=mkSpr(64,56,g=>{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(32,52,28,4,0,0,TAU);g.fill();box(g,4,22,56,30,lgr(g,0,22,0,52,['#e4eaee','#9aa9b4']),'#33414b',6);ell(g,32,22,26,10,'#c9d3da','#33414b',2);ell(g,32,21,17,6,'#4a5963','#222',1.5);g.strokeStyle='#cfd8dc';g.lineWidth=2;g.beginPath();g.moveTo(15,21);g.lineTo(49,21);g.stroke();box(g,12,34,18,9,'#03141c','#000',2);txt(g,'13000',21,41,'bold 7px monospace','#ffb000','center');ell(g,46,38,5,5,'#ff3a3a','#600',1)});
+ SPR.cylinder=mkSpr(36,92,g=>{box(g,8,2,20,10,'#777','#222',2);box(g,5,10,26,76,lgr(g,5,0,31,0,['#2a8a4a','#4ad07a','#1a5a30']),'#0e3a1e',9);box(g,8,36,20,20,'#fff','#222',2);txt(g,'N2',18,50,'bold 10px Verdana','#222','center')});
+ SPR.bin=mkSpr(40,48,g=>{box(g,6,10,28,34,'#c0392b','#5a1a14',4);box(g,3,4,34,9,'#d9503f','#5a1a14',3);ell(g,20,28,8,8,'#f2c500','#222',1.5);txt(g,'☣',20,32,'bold 11px Verdana','#222','center')});
+}
+
+/* ================= save / player ================= */
+const SAVEKEY='ctQuest.v2';
+const NEWSAVE=()=>({earned:0,bestScore:0,posted:0,level:1,best:1,cash:0,quiz:0,up:{uv:0,bat:0,coat:0,shoes:0,grant:0,pip:0,ung:0,tips:0,spray:0,room:0},rules:0,chem:'taq',buff:{coffee:0,gloves:0},opts:{sens:5,mute:false}});
+let SV=NEWSAVE();
+let PNAME='';try{PNAME=localStorage.getItem(SAVEKEY+'.name')||localStorage.getItem('ctQuest.v1.name')||''}catch(e){}
+const pkey=n=>n?SAVEKEY+'.p.'+n.toLowerCase():SAVEKEY;
+function normSave(s){if(!s||!s.level)return null;const d=NEWSAVE(),o=Object.assign(d,s);o.up=Object.assign(NEWSAVE().up,s.up);o.buff=Object.assign(NEWSAVE().buff,s.buff);o.opts=Object.assign(NEWSAVE().opts,s.opts);return o}
+function loadPlayer(n){let s=null;try{s=normSave(JSON.parse(localStorage.getItem(pkey(n))||'null'))}catch(e){}const opts=SV.opts;SV=s||NEWSAVE();SV.opts=opts}
+function save(){try{localStorage.setItem(pkey(PNAME),JSON.stringify(SV))}catch(e){}}
+if(PNAME)loadPlayer(PNAME);
+
+/* ================= levels ================= */
+const LEVELS=[{theme:0,need:5},{theme:1,need:6},{theme:2,need:7},{theme:3,need:7},{theme:4,need:7}];
+function levelInfo(n){const i=(n-1)%5,c=Math.floor((n-1)/5);return{n,idx:i,cycle:c,theme:THEMES[i],name:THEMES[i].name+(c?` (Cycle ${c+1})`:''),need:Math.min(7,LEVELS[i].need),
+ clouds:Math.max(3,Math.round([4,9,12,14,16][i]*(1-.1*(SV.up.room||0)))+c*2),inst:INSTR[i],kinds:KINDSET[i],roombas:i===0?0:1+(i>>1)+c,pis:i<3?1:2,par:150+20*i}}
+const ET={cloud:{w:.85,h:.85,z:.22,r:.3,speed:1.15,hp:1},roomba:{w:.78,h:.52,z:0,r:.36,speed:1.75},pi:{w:.72,h:.92,z:0,r:.3,speed:1.3}};
+let map=new Uint8Array(MW*MH),TH=THEMES[0],LV={},rooms=[];
+let enemies=[],items=[],props=[],parts=[],pops=[],msgs=[],flow=new Int16Array(MW*MH),flowCell=-1,flowT=0;
+const P={x:2,y:2,a:0,vx:0,vy:0,hp:100,maxhp:100,bat:100,maxbat:100,uvIdle:0,uvLock:false,coffee:0,gloves:0,hurtT:0,bob:0,bobA:0,dead:false};
+let uvOn=false,gtime=0,shake=0,flash=0,flashCol='255,255,255',bannerT=0,bannerTxt='',showMap=false;
+const solidAt=(x,y)=>{const mx=x|0,my=y|0;return mx<0||my<0||mx>=MW||my>=MH||map[my*MW+mx]!==0};
+function obstacleAt(x,y,r){for(const p of props){if(!p.block)continue;const dx=x-p.x,dy=y-p.y,rr2=r+p.br;if(dx*dx+dy*dy<rr2*rr2)return true}return false}
+function blockedAt(x,y,r,obs){if(solidAt(x-r,y-r)||solidAt(x+r,y-r)||solidAt(x-r,y+r)||solidAt(x+r,y+r))return true;return obs&&obstacleAt(x,y,r)}
+function moveEnt(e,dx,dy,r,obs){let moved=false;if(!blockedAt(e.x+dx,e.y,r,obs)){e.x+=dx;moved=true}if(!blockedAt(e.x,e.y+dy,r,obs)){e.y+=dy;moved=true}return moved}
+function los(ax,ay,bx,by){const dx=bx-ax,dy=by-ay,n=Math.ceil(Math.hypot(dx,dy)/.15);for(let i=1;i<n;i++){if(solidAt(ax+dx*i/n,ay+dy*i/n))return false}return true}
+function bfs(sx,sy,out){const N=MW*MH,d=out||new Int16Array(N);d.fill(-1);const q=new Int32Array(N);let h=0,t=0;const s=sy*MW+sx;if(s<0||s>=N||map[s]!==0)return d;d[s]=0;q[t++]=s;
+ while(h<t){const i=q[h++],x=i%MW,y=(i/MW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const j=ny*MW+nx;if(map[j]!==0||d[j]>=0)continue;d[j]=d[i]+1;q[t++]=j}}return d}
+
+function genLevel(n){
+ const info=levelInfo(n);TH=info.theme;
+ for(let attempt=0;attempt<30;attempt++){
+  const solid=new Uint8Array(MW*MH).fill(1);rooms=[];
+  for(let t=0;t<300&&rooms.length<9;t++){const w=pick([5,7,7,9]),h=pick([5,5,7]),x=1+2*ri(0,((MW-w-2)/2)|0),y=1+2*ri(0,((MH-h-2)/2)|0);
+   if(x+w>MW-1||y+h>MH-1)continue;if(rooms.some(r=>x<r.x+r.w+2&&x+w+2>r.x&&y<r.y+r.h+2&&y+h+2>r.y))continue;rooms.push({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)})}
+  if(rooms.length<6)continue;
+  for(const r of rooms)for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)solid[y*MW+x]=0;
+  const carve=(a,b)=>{let x=a.cx,y=a.cy;while(x!==b.cx){solid[y*MW+x]=0;x+=x<b.cx?1:-1}while(y!==b.cy){solid[y*MW+x]=0;y+=y<b.cy?1:-1}solid[y*MW+x]=0};
+  for(let i=1;i<rooms.length;i++)carve(rooms[i],rooms[i-1]);
+  for(let k=0;k<3;k++){const a=pick(rooms),b=pick(rooms);if(a!==b)carve(a,b)}
+  const pillar=new Uint8Array(MW*MH);
+  for(const r of rooms){if(r===rooms[0]||r.w<7&&r.h<7&&Math.random()<.5)continue;for(let y=r.y+2;y<r.y+r.h-2;y++)for(let x=r.x+2;x<r.x+r.w-2;x++){if((x-r.x)%2===0&&(y-r.y)%2===0&&Math.random()<.55&&!(x===r.cx&&y===r.cy)){solid[y*MW+x]=1;pillar[y*MW+x]=1}}}
+  // texture assignment
+  map=new Uint8Array(MW*MH);
+  const open=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&!solid[y*MW+x];
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(!solid[i]){map[i]=0;continue}
+   if(pillar[i]){map[i]=T.BENCH;continue}
+   const adj=open(x+1,y)||open(x-1,y)||open(x,y+1)||open(x,y-1);map[i]=adj&&Math.random()<TH.dp?pick(TH.deco):pick(TH.base)}
+  const s=rooms[0],d0=bfs(s.cx,s.cy);
+  let okAll=true;for(let i=0;i<MW*MH;i++)if(!solid[i]&&d0[i]<0)okAll=false;if(!okAll)continue;
+  return finishLevel(n,info,solid,d0)}
+ throw new Error('level gen failed')}
+
+function finishLevel(n,info,solid,d0){
+ const s=rooms[0];LV={n,info,t:0,gain:0,cleaned:0,quizOK:0,quizTot:0,plate:false,have:{},need:REAG.slice(0,info.need),start:{x:s.cx+.5,y:s.cy+.5},explored:new Uint8Array(MW*MH),pipMiss:0,chem:runChem,hits:Object.fromEntries(Object.keys(CK).map(k=>[k,0])),resSum:{},sealMsg:-9,done:false};
+ enemies=[];items=[];props=[];parts=[];pops=[];msgs=[];flowCell=-1;
+ // exit in farthest room
+ let far=rooms[1],fd=-1;for(const r of rooms){if(r===s)continue;const d=d0[r.cy*MW+r.cx];if(d>fd){fd=d;far=r}}
+ const cands=[];for(let x=far.x;x<far.x+far.w;x++){cands.push([x,far.y-1,0,1],[x,far.y+far.h,0,-1])}for(let y=far.y;y<far.y+far.h;y++){cands.push([far.x-1,y,1,0],[far.x+far.w,y,-1,0])}
+ const ok=cands.filter(([x,y])=>x>0&&y>0&&x<MW-1&&y<MH-1&&solid[y*MW+x]&&map[y*MW+x]!==T.BENCH);const ex=pick(ok.length?ok:cands);
+ LV.exitX=ex[0];LV.exitY=ex[1];LV.exit=ex[1]*MW+ex[0];map[LV.exit]=T.EXOFF;LV.exitFront={x:ex[0]+ex[2]+.5,y:ex[1]+ex[3]+.5};
+ const used=new Set([LV.exit]);const cellOK=(x,y)=>!solid[y*MW+x]&&!used.has(y*MW+x);
+ const inRoom=r=>{for(let t=0;t<60;t++){const x=ri(r.x,r.x+r.w-1),y=ri(r.y,r.y+r.h-1);if(cellOK(x,y)&&!(x===s.cx&&y===s.cy&&r===s)){used.add(y*MW+x);return{x:x+.5,y:y+.5}}}return null};
+ const free8=(x,y)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(solid[(y+dy)*MW+x+dx])return false;return true};
+ // station: a room cell whose 8 neighbours are open
+ const others=rooms.filter(r=>r!==s&&r!==far);const sr=pick(others.length?others:rooms.slice(1));
+ let sx=sr.cx,sy=sr.cy;for(let t=0;t<40&&!free8(sx,sy);t++){sx=ri(sr.x+1,sr.x+sr.w-2);sy=ri(sr.y+1,sr.y+sr.h-2)}
+ used.add(sy*MW+sx);LV.station={x:sx+.5,y:sy+.5};props.push({k:'station',x:sx+.5,y:sy+.5,w:1.05,h:1.05,z:0,block:true,br:.4,spr:'station0'});
+ // vendor rep
+ if(info.idx>0&&Math.random()<.7){const r=pick(rooms.filter(r=>r!==s));let c=null;for(let t=0;t<30&&!c;t++){const x=ri(r.x+1,r.x+r.w-2),y=ri(r.y+1,r.y+r.h-2);if(cellOK(x,y)&&free8(x,y)){used.add(y*MW+x);c={x:x+.5,y:y+.5}}}
+  if(c)props.push({k:'rep',x:c.x,y:c.y,w:.72,h:.92,z:0,block:true,br:.3,spr:'rep',used:false})}
+ // decor
+ for(let t=0,n2=0;t<80&&n2<6;t++){const r=pick(rooms),x=ri(r.x+1,r.x+r.w-2),y=ri(r.y+1,r.y+r.h-2);if(!cellOK(x,y)||!free8(x,y)||(Math.abs(x+.5-s.cx-.5)<2&&Math.abs(y-s.cy)<2))continue;used.add(y*MW+x);n2++;
+  const k=pick(['plant','centrifuge','cylinder','bin']);const D={plant:[.6,1],centrifuge:[.8,.7],cylinder:[.42,1.05],bin:[.5,.6]}[k];props.push({k:'decor',x:x+.5,y:y+.5,w:D[0],h:D[1],z:0,block:true,br:.22,spr:k})}
+ // reagents in distinct rooms
+ const rl=rooms.filter(r=>r!==s);const shuffled=rl.slice().sort(()=>Math.random()-.5);
+ LV.need.forEach((rg,i)=>{const r=shuffled[i%shuffled.length];const c=inRoom(r)||inRoom(pick(rl));if(c)items.push({k:'reag',id:rg.id,x:c.x,y:c.y,w:rg.w||.42,h:rg.h||.66,z:.05,ph:Math.random()*6,spr:'tube_'+rg.id})});
+ const scatter=(k,cnt,spr,w,h,min)=>{for(let i=0;i<cnt;i++){for(let t=0;t<30;t++){const r=pick(rooms),c=inRoom(r);if(!c)continue;if(d0[(c.y|0)*MW+(c.x|0)]<min){used.delete((c.y|0)*MW+(c.x|0));continue}items.push({k,x:c.x,y:c.y,w,h,z:.05,ph:Math.random()*6,spr});break}}};
+ scatter('cash',8+info.idx*2,'coin',.38,.38,3);scatter('coffee',1+(Math.random()<.5?1:0),'coffee',.42,.5,5);scatter('pizza',1+(Math.random()<.6?1:0),'pizza',.5,.46,5);scatter('gloves',1,'gloves',.46,.46,6);
+ // hazards
+ const place=(t,cnt)=>{for(let i=0;i<cnt;i++){for(let k=0;k<50;k++){const r=pick(rooms);const x=ri(r.x,r.x+r.w-1),y=ri(r.y,r.y+r.h-1);if(solid[y*MW+x]||d0[y*MW+x]<11)continue;const E=ET[t];
+   const kd=t==='cloud'?info.kinds[(i+KOFF)%info.kinds.length]:'';enemies.push({t,kind:kd,x:x+.5,y:y+.5,hp:kd?CK[kd].hp:(E.hp||1),dead:false,dt:0,fl:0,cool:0,walkT:Math.random(),dir:pick([[1,0],[-1,0],[0,1],[0,-1]]),turnT:rnd(1,4),mood:'',wx:0,wy:0,woke:false});break}}};
+ KOFF=Math.floor(Math.random()*9);place('cloud',info.clouds);enemies.slice().forEach(e=>{if(e.kind==='primerdimer')for(let j=0;j<2;j++)enemies.push(Object.assign({},e,{walkT:Math.random(),dir:pick(DIRS)}))});place('roomba',info.roombas);place('pi',info.pis);
+ // player
+ P.x=LV.start.x;P.y=LV.start.y;P.a=ri(0,3)*Math.PI/2;P.vx=P.vy=0;P.maxhp=100+20*SV.up.coat;P.hp=P.maxhp;P.maxbat=100*(1+.25*SV.up.bat);P.bat=P.maxbat;P.uvIdle=0;P.uvLock=false;
+ P.coffee=SV.buff.coffee>0?25:0;P.gloves=SV.buff.gloves>0?3:0;SV.buff.coffee=SV.buff.gloves=0;P.hurtT=0;P.dead=false;uvOn=false;
+ gtime=0;shake=0;flash=0;
+ return LV}
+
+/* ================= render ================= */
+/* ===== mid-90s look: pixel text, dithered 4-bit palette, Doom-style status bar ===== */
+const PTC={};let PTN=0;const PFONT="00000000000000000000000000080808080800080000000014140000000000000000000c143e143e182800000000040f141c07051e0400000038283a0c1e0a0e000000000e08080c16140e000000000808000000000000000004080808080808040000000808040404040808000000002a1c1c2a00000000000000000008083e0808000000000000000000000808080000000000000c000000000000000000000000080000000004080818101020000000000c12121612120c000000000c04040404040e000000000c1202060c181e000000000c12020c02021c0000000004040c0c141e04000000001e10101c02021c000000000e18101e12120c000000001e020404040c08000000000c12120c12120c000000000c12121e02061c00000000000008000000080000000000000800000008080800000000010e1c0300000000000000003e003e00000000000000100e071800000000001e02040808000800000000000c12161616180c0000000c0c0c12121e12000000001c12121c12121e000000000e10101010100e000000001c12121212121c000000001e10101e10101e000000001e10101e101010000000000e10101612120e000000001212121e121212000000001c08080808081c000000000e02020202021e0000000012141818141412000000001010101010101e00000000121e1e1e1e121200000000121a1a16161612000000000c12121212120c000000001c12121c101010000000000c12121212120c020000001c12121c161211000000000c12100e02120c000000003e080808080808000000001212121212120c0000000012120c0c0c0c0c0000000022222a361414140000000012120c0c0c12120000000022141408080808000000001e02040408101e0000000c0808080808080c00000000201010180808040000000c0404040404040c00000000083400000000000000000000000000000000003e0010080000000000000000000000001c021e121e0000001010101c1212121c0000000000000e1010100e0000000202020e1212120e0000000000000c121e100e0000000608081e080808080000000000000e1212120e020c001010101e12121212000000080000180808083e0000000400000c04040404041c00101010121418141200000038080808080808060000000000001f151515150000000000001e121212120000000000000c1212120c0000000000001c1212121c1010000000000e1212120e0202000000000e080808080000000000001e100e021e0000000000081e0808080e000000000000121212121e00000000000012120c0c0c000000000000222a141414000000000000120c0c0c1200000000000012120c0c080818000000001e040c081e0000000c0808100808080c00000008080808080808080800001808080408080818000000000000001c0300000000";
+function ptW(s){return s.length*6+2}
+function ptCanvas(s,col){const key=s+'|'+col;let o=PTC[key];if(o)return o;const c=mkc(Math.max(2,ptW(s)),13),g=c.getContext('2d');g.fillStyle=col;
+ for(let i=0;i<s.length;i++){let ci=s.charCodeAt(i)-32;if(ci<0||ci>94)ci=31;for(let y=0;y<11;y++){const v=parseInt(PFONT.substr(ci*22+y*2,2),16);for(let x=0;x<6;x++)if(v&(32>>x))g.fillRect(1+i*6+x,y+1,1,1)}}
+ if(++PTN>700){for(const k in PTC)delete PTC[k];PTN=0}return PTC[key]=c}
+function ptxt(s,x,y,col,al,sc){sc=sc||1;s=String(s);cx.font='bold '+(9*sc)+'px Verdana,"Segoe UI",Arial,sans-serif';cx.textAlign=al==='center'?'center':al==='right'?'right':'left';cx.textBaseline='alphabetic';const yy=y+10*sc;cx.lineJoin='round';cx.lineWidth=2.4*sc;cx.strokeStyle='rgba(0,0,0,.85)';cx.strokeText(s,x,yy);cx.fillStyle=col;cx.fillText(s,x,yy);cx.textAlign='left'}
+function stxt(s,x,y,font,col,al){const m=/(\d+)px/.exec(font);ptxt(s,x,y-14,col,al,2)}
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v-7.5)*1.7);
+function retro(){for(let y=0;y<H;y++){const row=y*W,by=(y&3)<<2;for(let x=0;x<W;x++){const c=buf[row+x],d=BAY[by|(x&3)];let r=(c&255)+d,g=((c>>8)&255)+d,b=((c>>16)&255)+d;r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;b=b<0?0:b>255?255:b;buf[row+x]=0xff000000|(((b&0xF0)|8)<<16)|(((g&0xF0)|8)<<8)|((r&0xF0)|8)}}}
+let LF=1,lfT=0;
+function updLight(dt){lfT-=dt;if(TH===THEMES[3]||TH===THEMES[2]){if(lfT<=0){LF=Math.random()<.14?.5+Math.random()*.3:1;lfT=LF<1?rnd(.04,.12):rnd(.6,3)}}else LF=1}
+function shadeK(d,minK){const k=256*(1-d/TH.fogD)*LF;return k<minK?minK:k>256?256:k|0}
+function wrapTxt(s,n){const out=[];let line='';for(const w of String(s).split(' ')){if((line+' '+w).trim().length>n){out.push(line);line=w}else line=(line+' '+w).trim()}if(line)out.push(line);return out}
+function drawUV(){const on=LV.uv,bx=Math.round(HW/2+26+Math.sin(P.bob*.5)*2),by=Math.round(HH-30+Math.abs(Math.cos(P.bob))*2);
+ if(on){cx.save();cx.globalCompositeOperation='lighter';const R=uvRange(),hw=Math.min(110,22+R*12);cx.beginPath();cx.moveTo(bx,by-44);cx.lineTo(HW/2-hw,HH/2-6);cx.lineTo(HW/2+hw,HH/2-6);cx.closePath();cx.fillStyle='rgba(255,70,190,.3)';cx.fill();cx.strokeStyle='rgba(255,170,240,.55)';cx.lineWidth=1;for(let i=0;i<7;i++){cx.beginPath();cx.moveTo(bx,by-44);cx.lineTo(HW/2+(i-3)/3*hw,HH/2-6);cx.stroke()}cx.restore()}
+ cx.fillStyle='#000';cx.fillRect(bx-7,by-42,14,46);cx.fillStyle='#8a8aa0';cx.fillRect(bx-5,by-22,10,26);cx.fillStyle='#c8c8d8';cx.fillRect(bx-5,by-22,3,26);cx.fillStyle='#55556a';cx.fillRect(bx+2,by-22,3,26);
+ cx.fillStyle='#000';cx.fillRect(bx-9,by-48,18,28);cx.fillStyle=on?'#ff9ff0':'#8a5ae0';cx.fillRect(bx-7,by-46,14,24);cx.fillStyle=on?'#fff':'#b89aff';cx.fillRect(bx-5,by-44,4,18);cx.fillStyle=on?'#ff5ad0':'#4a2a90';cx.fillRect(bx+3,by-44,4,22);
+ if(on){cx.save();cx.globalCompositeOperation='lighter';const g3=cx.createRadialGradient(bx,by-46,1,bx,by-46,22);g3.addColorStop(0,'rgba(255,160,235,.8)');g3.addColorStop(1,'rgba(255,60,165,0)');cx.fillStyle=g3;cx.fillRect(bx-24,by-70,48,48);cx.restore()}}
+function drawFace(x,y){const f=P.hp/P.maxhp,hurt=P.hurtT>.6,uv=LV.uv,lk=Math.sin(gtime*.7)*1.5;
+ cx.fillStyle='#000';cx.fillRect(x-13,y-14,26,28);cx.fillStyle=f>.5?'#e8b48a':f>.25?'#d9a077':'#c0826a';cx.fillRect(x-11,y-12,22,24);
+ cx.fillStyle='#4a2f1a';cx.fillRect(x-11,y-12,22,5);cx.fillRect(x-12,y-9,2,7);cx.fillRect(x+10,y-9,2,7);
+ cx.fillStyle='#202838';cx.fillRect(x-10,y-6,20,6);cx.fillStyle=hurt?'#ff6a6a':uv?'#ff9ff0':'#7ff5ea';cx.fillRect(x-9,y-5,8,4);cx.fillRect(x+1,y-5,8,4);cx.fillStyle='#111';cx.fillRect(x-7+lk,y-5,2,4);cx.fillRect(x+3+lk,y-5,2,4);
+ cx.fillStyle='#8a4a30';cx.fillRect(x-1,y+1,2,3);
+ if(uv){cx.fillStyle='#fff';cx.fillRect(x-6,y+5,12,4);cx.fillStyle='#222';cx.fillRect(x-6,y+7,12,1)}
+ else if(hurt){cx.fillStyle='#222';cx.fillRect(x-2,y+5,4,5)}
+ else if(f<.35){cx.fillStyle='#222';cx.fillRect(x-4,y+7,8,2);cx.fillRect(x-5,y+8,1,1);cx.fillRect(x+4,y+8,1,1)}
+ else{cx.fillStyle='#222';cx.fillRect(x-4,y+6,8,2);cx.fillRect(x-5,y+5,1,1);cx.fillRect(x+4,y+5,1,1)}
+ cx.fillStyle='#b01818';if(f<.66){cx.fillRect(x-9,y-12,2,4);cx.fillRect(x+6,y+2,2,3)}if(f<.4){cx.fillRect(x-4,y+9,5,2);cx.fillRect(x+8,y-12,2,6)}if(f<.2){cx.fillRect(x-10,y+3,3,5)}}
+function drawHUD0(){drawUV();
+ if(flash>0){cx.fillStyle=`rgba(${flashCol},${Math.min(.45,flash*.6)})`;cx.fillRect(0,0,HW,HH)}
+ if(P.coffee>0){cx.fillStyle='rgba(255,176,0,.06)';cx.fillRect(0,0,HW,HH)}
+ cx.fillStyle=LV.uv?'#ff9fd0':'#fff';cx.fillRect(HW/2-1,HH/2-1,2,2);cx.fillRect(HW/2-6,HH/2,3,1);cx.fillRect(HW/2+4,HH/2,3,1);cx.fillRect(HW/2,HH/2-6,1,3);cx.fillRect(HW/2,HH/2+4,1,3);
+ // objective
+ const ob=objective(),rel=wrapA(Math.atan2(ob.y-P.y,ob.x-P.x)-P.a);cx.save();cx.translate(HW/2,13);cx.rotate(rel);cx.fillStyle='#4fd8c8';cx.strokeStyle='#000';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-8);cx.lineTo(6,6);cx.lineTo(0,3);cx.lineTo(-6,6);cx.closePath();cx.stroke();cx.fill();cx.restore();
+ {let ol=String(ob.label);if(ol.length>50)ol=ol.slice(0,48)+'..';ptxt(ol,HW/2,24,'#9ff5ec','center')}
+ {const n=LV.need.length,cw=13,x0=HW/2-n*cw/2;LV.need.forEach((r,i)=>{cx.fillStyle='#000';cx.fillRect(x0+i*cw-1,40,12,8);cx.fillStyle=LV.have[r.id]?r.c:'#25252f';cx.fillRect(x0+i*cw,41,10,6)});ptxt(LV.plate?'PLATE LOADED':'PLATE NOT LOADED',HW/2,48,'#cfe6ea','center')}
+ // top right
+ ptxt(LV.info.inst,HW-4,3,'#9ff5ec','right');ptxt('RUN '+LV.n+' '+mmss(LV.t)+' '+(LV.chem==='taq'?'TAQMAN':'SYBR'),HW-4,12,LV.chem==='taq'?'#7ff5ea':'#ffd88a','right');
+ if(P.gloves>0)ptxt('GLOVES x'+P.gloves,4,3,'#7fc4ff');if(P.coffee>0)ptxt('COFFEE '+Math.ceil(P.coffee)+'s',4,P.gloves>0?12:3,'#ffb000');
+ // messages
+ {const lines=[];for(const m of msgs)for(const l of wrapTxt(m.t,50))lines.push({l,a:m.time});const top=HH-32;let y=top-15;for(let i=0;i<Math.min(6,lines.length);i++){cx.globalAlpha=clamp(lines[i].a,0,1);ptxt(lines[i].l,4,y,'#fff');y-=9}cx.globalAlpha=1}
+ if(P.prompt&&mode==='play')ptxt(P.prompt.k==='station'?(LV.plate?'PLATE LOADED':'E: LOAD THE PLATE'):'E: CHAT WITH THE VENDOR',HW/2,HH/2+26,'#ffd88a','center');
+ if(bannerT>0){cx.globalAlpha=clamp(bannerT,0,1);const bl=wrapTxt(bannerTxt.toUpperCase(),24);bl.forEach((l,i)=>ptxt(l,HW/2,HH/2-30+i*17,'#fff','center',2));cx.globalAlpha=1}
+ // Doom-style status bar
+ const BY=HH-30;cx.fillStyle='#34343e';cx.fillRect(0,BY,HW,30);cx.fillStyle='#8a8a9a';cx.fillRect(0,BY,HW,1);cx.fillStyle='#1a1a22';cx.fillRect(0,BY+1,HW,1);
+ for(const dx0 of [70,134,186,250]){const dx=HX(dx0);cx.fillStyle='#14141a';cx.fillRect(dx,BY+2,1,28);cx.fillStyle='#55556a';cx.fillRect(dx+1,BY+2,1,28)}
+ const hpf=P.hp/P.maxhp,q=liveQ();
+ ptxt('INTEGRITY',HX(35),BY-1,'#c8c8d8','center');ptxt(Math.ceil(P.hp)+'%',HX(35),BY+7,hpf<.3?'#ff4d4d':hpf<.6?'#ffb000':'#5dff9a','center',2);
+ ptxt(P.uvLock?'UV COOLING':'UV WAND',HX(102),BY-1,'#c8c8d8','center');ptxt(Math.round(P.bat/P.maxbat*100)+'%',HX(102),BY+7,P.uvLock?'#8a7aa0':'#d08aff','center',2);
+ drawFace(HX(160),BY+16);
+ ptxt('DATA',HX(218),BY-1,'#c8c8d8','center');ptxt(Math.round(q)+'%',HX(218),BY+7,q<60?'#ffb000':'#4fd8c8','center',2);
+ ptxt('GRANT $',HX(285),BY-1,'#c8c8d8','center');ptxt(String(SV.cash),HX(285),BY+7,'#5dff9a','center',SV.cash>99999?1:2);
+}
+
+let HW=320,HH=180;const HX=v=>Math.round(v*HW/320);
+function drawHUD(){HW=W>>1;HH=H>>1;cx.save();cx.scale(2,2);drawHUD0();cx.restore();if(showMap)drawMap()}
+
+let hor=H/2;
+function render(){
+ const cosA=Math.cos(P.a),sinA=Math.sin(P.a),px=P.x,py=P.y,dirX=cosA,dirY=sinA,plX=-sinA*PLANE,plY=cosA*PLANE;
+ hor=(H/2+Math.sin(P.bob)*P.bobA+(shake>0?rnd(-1,1)*shake*6:0))|0;
+ const [fr,fg,fb]=TH.fog,FL=TH.FL,CL=TH.CL,minK=TH.minK;
+ for(let y=0;y<H;y++){const dy=y-hor;if(dy===0){for(let x=0;x<W;x++)buf[y*W+x]=0xff000000|(fb<<16)|(fg<<8)|fr;continue}
+  const d=Math.abs(S*.5/dy),k=shadeK(d,minK),ik=256-k,tex=dy>0?FL:CL,rx=fr*ik,gx=fg*ik,bx=fb*ik;
+  let fx=px+d*(dirX-plX),fy=py+d*(dirY-plY);const sx=d*plX*2/W,sy=d*plY*2/W,row=y*W;
+  for(let x=0;x<W;x++){const c=tex[((fy*TP)&(TP-1))*TP+((fx*TP)&(TP-1))];fx+=sx;fy+=sy;
+   buf[row+x]=0xff000000|((((c>>16)&255)*k+bx)>>8<<16)|((((c>>8)&255)*k+gx)>>8<<8)|(((c&255)*k+rx)>>8)}}
+ for(let x=0;x<W;x++){const camX=2*x/W-1,rdx=dirX+plX*camX,rdy=dirY+plY*camX;let mx=px|0,my=py|0;const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
+  if(rdx<0){sx=-1;sdx=(px-mx)*ddx}else{sx=1;sdx=(mx+1-px)*ddx}if(rdy<0){sy=-1;sdy=(py-my)*ddy}else{sy=1;sdy=(my+1-py)*ddy}
+  let side=0,hit=1;for(let i=0;i<80;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}if(mx<0||my<0||mx>=MW||my>=MH){hit=T.PANEL;break}const c=map[my*MW+mx];if(c){hit=c;break}}
+  const perp=Math.max(.05,side===0?sdx-ddx:sdy-ddy);let wx=side===0?py+perp*rdy:px+perp*rdx;wx-=Math.floor(wx);let tx=(wx*TP)|0;if((side===0&&rdx<0)||(side===1&&rdy>0))tx=TP-1-tx;
+  zbuf[x]=perp;const lh=S/perp,top=hor-lh*.5;let y0=Math.max(0,top|0),y1=Math.min(H-1,(hor+lh*.5)|0);const tex=TEX[hit]||TEX[1],step=TP/lh;let tp=(y0-top)*step;
+  let k=shadeK(perp,minK);if(hit===T.EXON)k=Math.max(k,210);else if(side)k=(k*.8)|0;const ik=256-k,rx=fr*ik,gx=fg*ik,bx=fb*ik;
+  for(let y=y0;y<=y1;y++){let ty=tp|0;if(ty>TP-1)ty=TP-1;tp+=step;const c=tex[ty*TP+tx];const vv=(y-top)/lh;let kq=k;if(vv<.1)kq=(k*(.66+3.4*vv))|0;else if(vv>.9)kq=(k*(.66+3.4*(1-vv)))|0;const iq=256-kq;buf[y*W+x]=0xff000000|((((c>>16)&255)*kq+fb*iq)>>8<<16)|((((c>>8)&255)*kq+fg*iq)>>8<<8)|(((c&255)*kq+fr*iq)>>8)}}
+ drawSprites(dirX,dirY,plX,plY);
+ cx.putImageData(img,0,0);
+ drawParticles(dirX,dirY,plX,plY);
+}
+function drawSprites(dirX,dirY,plX,plY){
+ const inv=1/(plX*dirY-dirX*plY),list=[];
+ const add=(o,spr,w,h,z,fl,sc,em)=>{const dx=o.x-P.x,dy=o.y-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<.12||ty>TH.fogD+4)return;list.push({tx,ty,spr:SPR[spr],w:w*(sc||1),h:h*(sc||1),z,fl:fl||0,em:!!em})};
+ for(const p of props)add(p,p.k==='rep'&&p.used?'repDone':p.k==='station'&&LV.plate?'station1':p.spr,p.w,p.h,p.z);
+ for(const it of items)add(it,it.spr,it.w,it.h,it.z+(it.k==='reag'?.08:.04)*Math.sin(gtime*3+it.ph)+.06,0,1,it.k==='reag'||it.k==='cash');
+ for(const e of enemies){const E=ET[e.t];let spr,sc=1;
+  if(e.t==='cloud'){if(e.dead){sc=Math.max(.05,1-e.dt/.4);spr='c_'+e.kind+'2'}else spr=e.fl>0?'c_'+e.kind+'2':'c_'+e.kind+((gtime*3+e.walkT*7|0)%2)}
+  else if(e.t==='roomba')spr='roomba'+((e.walkT*6|0)%2);
+  else spr='pi_'+(e.mood==='happy'?'happy':((e.walkT*4|0)%2?'walk1':'walk0'));
+  {const K=e.t==='cloud'?CK[e.kind]:null;add(e,spr,E.w*(K?K.sz:1),E.h*(K?K.sz:1),(K?K.z:E.z)+(K?(K.bob?K.bob*Math.sin(gtime*2.5+e.walkT*9):(K.beh==='static'?0:.08*Math.sin(gtime*2+e.walkT*9))):0),e.fl,sc,K&&K.em)}}
+ list.sort((a,b)=>b.ty-a.ty);
+ const [fr,fg,fb]=TH.fog;
+ for(const s of list){const sc=S/s.ty,sw=s.w*sc,sh=s.h*sc,scrX=W/2*(1+s.tx/s.ty),bottom=hor+(.5-s.z)*sc,top=bottom-sh,left=scrX-sw/2;
+  const x0=Math.max(0,left|0),x1=Math.min(W-1,(left+sw)|0),y0=Math.max(0,top|0),y1=Math.min(H-1,bottom|0);if(x1<x0||y1<y0)continue;
+  const k=s.em?Math.max(shadeK(s.ty,90),235):shadeK(s.ty,90),ik=256-k,rx=fr*ik,gx=fg*ik,bx=fb*ik,sp=s.spr,fl=s.fl>0?110:0;
+  for(let x=x0;x<=x1;x++){if(s.ty>=zbuf[x])continue;const u=((x-left)/sw*sp.w)|0;if(u<0||u>=sp.w)continue;
+   for(let y=y0;y<=y1;y++){const v=((y-top)/sh*sp.h)|0;if(v<0||v>=sp.h)continue;const c=sp.px[v*sp.w+u];if((c>>>24)<128)continue;
+    let r=c&255,g=(c>>8)&255,b=(c>>16)&255;if(fl){r=Math.min(255,r+fl);g=Math.min(255,g+fl);b=Math.min(255,b+fl)}
+    buf[y*W+x]=0xff000000|(((b*k+bx)>>8)<<16)|(((g*k+gx)>>8)<<8)|((r*k+rx)>>8)}}}}
+function project(x,y,z){const cosA=Math.cos(P.a),sinA=Math.sin(P.a),plX=-sinA*PLANE,plY=cosA*PLANE,inv=1/(plX*sinA-cosA*plY),dx=x-P.x,dy=y-P.y,tx=inv*(sinA*dx-cosA*dy),ty=inv*(-plY*dx+plX*dy);if(ty<.15)return null;const sc=S/ty;return{sx:W/2*(1+tx/ty),sy:hor+(.5-z)*sc,sc,ty}}
+function drawParticles(){for(const p of parts){const q=project(p.x,p.y,p.z);if(!q)continue;const xi=q.sx|0;if(xi<0||xi>=W||q.ty>=zbuf[xi])continue;const s=Math.max(1,p.s*q.sc);cx.globalAlpha=clamp(p.life/p.l0*1.5,0,1);cx.fillStyle=p.c;cx.fillRect(q.sx-s/2,q.sy-s/2,s,s)}cx.globalAlpha=1;
+ for(const p of pops){const q=project(p.x,p.y,p.z+p.t*.5);if(!q)continue;cx.globalAlpha=clamp(1.6-p.t,0,1);ptxt(p.s,q.sx,q.sy-4,p.c,'center',2)}cx.globalAlpha=1}
+function spark(x,y,z,n,cols,spd,size,life){for(let i=0;i<n;i++){if(parts.length>300)parts.shift();const a=Math.random()*TAU,s=Math.random()*spd;parts.push({x,y,z,vx:Math.cos(a)*s,vy:Math.sin(a)*s,vz:rnd(.2,1)*spd,s:size*rnd(.6,1.4),c:pick(cols),life:life*rnd(.6,1.2),l0:life})}}
+function popText(s,c,x,y,z){pops.push({s,c,x:x===undefined?P.x+Math.cos(P.a)*.8:x,y:y===undefined?P.y+Math.sin(P.a)*.8:y,z:z===undefined?.55:z,t:0})}
+function msg(t){msgs.unshift({t,time:4});if(msgs.length>4)msgs.pop()}
+
+/* ================= game logic ================= */
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const UPG=[{id:'uv',name:'UV-C Decon Wand: Longer Reach',desc:'+0.6 cells of reach',base:150,max:5},{id:'spray',name:'10% Bleach Decon Spray',desc:'UV wand kills contamination 25% faster per level',base:170,max:4},{id:'tips',name:'Aerosol-Barrier Filter Tips',desc:'-12% damage and data loss from every contaminant per level',base:140,max:5},{id:'ung',name:'UNG Shield',desc:'UNG degrades carryover: -20% amplicon damage and data loss per level',base:160,max:4},{id:'room',name:'Separate Pre-PCR Room',desc:'10% fewer contamination clouds per level (next runs)',base:300,max:3},{id:'bat',name:'Bigger UV Battery',desc:'+25% battery',base:120,max:5},{id:'coat',name:'Thicker Lab Coat',desc:'+20 max sample integrity',base:140,max:5},{id:'shoes',name:'Comfy Lab Clogs',desc:'+6% walking speed',base:130,max:5},{id:'grant',name:'Grant Writing Workshop',desc:'+15% grant money from everything',base:200,max:5},{id:'pip',name:'Calibrated Finnpipette',desc:'Wider sweet spot when pipetting',base:100,max:4}];
+const upCost=u=>Math.round(u.base*Math.pow(1.7,SV.up[u.id]));
+const CONS=[{id:'pizza',name:'Seminar Pizza',desc:'Restore 50 integrity now (mid-run only)',price:60},{id:'coffee',name:'Cold Brew',desc:'Speed boost for 25 seconds',price:50},{id:'gloves',name:'Nitrile Gloves',desc:'Absorb the next 3 hits',price:80}];
+const gain=(a)=>{const v=Math.round(a*(1+.15*SV.up.grant));SV.cash+=v;SV.earned+=v;if(LV)LV.gain=(LV.gain||0)+v;return v};
+const uvRange=()=>3.2+.6*SV.up.uv;
+const QUIPS_CLOUD=['Aerosol contamination! Your NTC just turned positive.','Amplicon carryover! Time to bleach the bench.','Ew. Contaminated. Change your gloves.','The no-template control has opinions now.'];
+
+function updFlow(dt){flowT-=dt;const c=(P.y|0)*MW+(P.x|0);if(c!==flowCell||flowT<=0){flowCell=c;flowT=.4;bfs(P.x|0,P.y|0,flow)}}
+function chaseStep(e,sp,dt,r){const cx0=e.x|0,cy0=e.y|0,cur=flow[cy0*MW+cx0];if(cur<0)return false;let tx=P.x,ty=P.y;
+ if(cur>0){let best=cur,bx=cx0,by=cy0;for(const [dx,dy] of DIRS){const nx=cx0+dx,ny=cy0+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const f=flow[ny*MW+nx];if(f>=0&&f<best){best=f;bx=nx;by=ny}}tx=bx+.5;ty=by+.5}
+ const dx=tx-e.x,dy=ty-e.y,l=Math.hypot(dx,dy)||1;moveEnt(e,dx/l*sp*dt,dy/l*sp*dt,r,true);return true}
+function pickDir(e,r){const ds=DIRS.slice().sort(()=>Math.random()-.5);for(const d of ds){if(d[0]===-e.dir[0]&&d[1]===-e.dir[1])continue;if(!blockedAt(e.x+d[0]*.65,e.y+d[1]*.65,r,true)){e.dir=d;return}}e.dir=[-e.dir[0],-e.dir[1]]}
+function patrol(e,sp,dt,r){e.turnT-=dt;const nx=e.x+e.dir[0]*sp*dt,ny=e.y+e.dir[1]*sp*dt;
+ if(blockedAt(nx+e.dir[0]*.15,ny+e.dir[1]*.15,r,true)||e.turnT<=0){pickDir(e,r);e.turnT=rnd(2,5)}else{e.x=nx;e.y=ny}}
+function drift(e,sp,dt,r){e.turnT-=dt;if(e.turnT<=0){e.ang=rnd(0,TAU);e.turnT=rnd(1,3)}if(e.ang===undefined)e.ang=rnd(0,TAU);
+ if(!moveEnt(e,Math.cos(e.ang)*sp*.5*dt,Math.sin(e.ang)*sp*.5*dt,r,true))e.turnT=0}
+function hurtPlayer(d,why){if(P.dead||P.hurtT>0||mode!=='play')return;P.hurtT=1;
+ if(P.gloves>0){P.gloves--;sfx('glove');msg('Your gloves absorbed it! ('+P.gloves+' left)');flash=.35;flashCol='80,170,255';return}
+ P.hp-=d;shake=Math.max(shake,.35);flash=.5;flashCol='255,40,120';sfx('hurt');if(why)msg(why);if(P.hp<=0){P.hp=0;playerDied()}}
+function updEnemies(dt){
+ for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],E=ET[e.t];e.fl=Math.max(0,e.fl-dt);e.walkT+=dt;
+  if(e.dead){e.dt+=dt;if(e.dt>.4)enemies.splice(i,1);continue}
+  const d=Math.hypot(e.x-P.x,e.y-P.y),fd=flow[(e.y|0)*MW+(e.x|0)];
+  if(e.t==='cloud'){cloudAI(e,dt,d,fd);if(d<CK[e.kind].hr)contamHit(e)}
+  else if(e.t==='roomba'){patrol(e,E.speed,dt,E.r);if(d<.62&&P.hurtT<=0){hurtPlayer(12,'The floor scrubber bumped you! WET FLOOR!');const a=Math.atan2(P.y-e.y,P.x-e.x);moveEnt(P,Math.cos(a)*.7,Math.sin(a)*.7,.22,true);P.vx=P.vy=0}}
+  else{if(e.cool>0){e.cool-=dt;e.mood='happy';patrol(e,.9,dt,E.r);if(e.cool<=0)e.mood=''}
+   else{e.mood='';if(fd>=0&&fd<24){chaseStep(e,E.speed,dt,E.r)}else patrol(e,.9,dt,E.r);if(d<.7&&mode==='play')openQuiz(e)}}}}
+
+function takePick(it){const k=it.k;
+ if(k==='reag'){const rg=REAG.find(r=>r.id===it.id);LV.have[it.id]=true;sfx('pick');popText(rg.name,'#9ff5ec',it.x,it.y,.7);spark(it.x,it.y,.4,14,[rg.c,'#fff'],1.4,.04,.7);
+  const left=LV.need.filter(r=>!LV.have[r.id]).length;msg(left?`Got ${rg.name}! ${left} to go.`:`Got ${rg.name}! Now find the Pipette Bench and load the plate.`)}
+ else if(k==='cash'){const v=gain(ri(20,35)+LV.info.idx*5);sfx('cash');popText('+$'+v,'#7dff6a',it.x,it.y,.6);spark(it.x,it.y,.3,6,['#ffd23a','#fff'],1,.03,.5)}
+ else if(k==='coffee'){P.coffee=25;sfx('pick');msg('Coffee! You are 45% faster for 25 seconds.');popText('SPEED!','#ffb000',it.x,it.y,.6)}
+ else if(k==='pizza'){P.hp=Math.min(P.maxhp,P.hp+35);sfx('pick');msg('Free seminar pizza. Sample integrity +35.');popText('+35','#5dff9a',it.x,it.y,.6)}
+ else if(k==='gloves'){P.gloves+=3;sfx('pick');msg('Fresh nitrile gloves! They will absorb 3 hits.');popText('GLOVES','#4aa8ff',it.x,it.y,.6)}}
+
+function nearestInteract(){let best=null,bd=1.8;for(const p of props){if(p.k!=='station'&&!(p.k==='rep'&&!p.used))continue;const dx=p.x-P.x,dy=p.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(d<1||Math.abs(wrapA(Math.atan2(dy,dx)-P.a))<.9)){best=p;bd=d}}return best}
+function useAction(){if(mode!=='play')return;const p=nearestInteract();if(!p){sfx('nope');return}
+ if(p.k==='station')openPip();
+ else{p.used=true;sfx('cash');const r=Math.random();if(r<.4){const v=gain(80);msg(`The friendly field application scientist gives you a free pen and a brochure. Pen value: +$${v}.`)}else if(r<.75){P.hp=Math.min(P.maxhp,P.hp+30);msg('The field application scientist hands you a free lunch. Integrity +30. (Seminar attendance not required.)')}else{P.coffee=25;msg('A free cold brew from the vendor booth! Speed boost.')}}}
+function hitExit(){if(LV.done||mode!=='play')return;if(!LV.plate){if(gtime-LV.sealMsg>3){LV.sealMsg=gtime;const miss=LV.need.filter(r=>!LV.have[r.id]).length;msg(miss?'The QuantStudio is waiting for a plate. First collect all the reagents.':'The QuantStudio wants a loaded plate. Find the Pipette Bench!');sfx('nope')}return}
+ LV.done=true;sfx('win');map[LV.exit]=T.EXON;setTimeout(levelDone,350)}
+
+function updPlayer(dt){
+ const sp=(2.9+.17*SV.up.shoes)*(P.coffee>0?1.45:1);let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;f-=TC.my;s+=TC.mx;
+ const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}if(keys.ShiftLeft){f*=.5;s*=.5}
+ P.a+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*2.3*dt;P.a+=mdx*.0026*(SV.opts.sens/5);mdx=0;
+ if(!locked&&!touchMode&&mouseIn){const off=(mouseX-W/2)/(W/2);if(Math.abs(off)>.25)P.a+=Math.sign(off)*Math.pow((Math.abs(off)-.25)/.75,2)*2.4*dt}
+ const tvx=(Math.cos(P.a)*f-Math.sin(P.a)*s)*sp,tvy=(Math.sin(P.a)*f+Math.cos(P.a)*s)*sp,k=Math.min(1,dt*11);P.vx+=(tvx-P.vx)*k;P.vy+=(tvy-P.vy)*k;
+ const before=Math.hypot(P.x,P.y);moveEnt(P,P.vx*dt,P.vy*dt,.22,true);const spd=Math.hypot(P.vx,P.vy);P.bob+=spd*dt*2.6;P.bobA+=((spd>.3?2.5:0)-P.bobA)*Math.min(1,dt*8);
+ P.hurtT=Math.max(0,P.hurtT-dt);P.coffee=Math.max(0,P.coffee-dt);
+ // exit
+ {const ex=LV.exitX,ey=LV.exitY,nx=clamp(P.x,ex,ex+1),ny=clamp(P.y,ey,ey+1);if(Math.hypot(P.x-nx,P.y-ny)<.31)hitExit()}
+ // pickups
+ for(let i=items.length-1;i>=0;i--){const it=items[i];if(Math.hypot(it.x-P.x,it.y-P.y)<.6){items.splice(i,1);takePick(it)}}
+ // UV wand
+ const want=(uvOn||keys.Space)&&!P.uvLock&&P.bat>0;LV.uv=false;
+ if(want){P.bat=Math.max(0,P.bat-22*dt);P.uvIdle=0;LV.uv=true;if(P.bat<=0){P.uvLock=true;msg('UV bulb is cooling down...')}
+  const R=uvRange();for(const e of enemies){if(e.t!=='cloud'||e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>R)continue;const diff=Math.abs(wrapA(Math.atan2(dy,dx)-P.a));if(diff>.7||d*Math.sin(diff)>.55)continue;if(!los(P.x,P.y,e.x,e.y))continue;
+   e.hp-=dt*(1+.02*SV.up.uv+.25*SV.up.spray);e.fl=.1;if(Math.random()<dt*20)spark(e.x,e.y,.3,2,['#ff9fd0','#fff','#c07dff'],1,.04,.4);
+   if(e.hp<=0){e.dead=true;e.dt=0;LV.cleaned++;const v=gain(25+LV.info.idx*5);sfx('clean');popText(CK[e.kind].name+' gone +$'+v,'#ff9fd0',e.x,e.y,.8);spark(e.x,e.y,.3,18,['#7fd13a','#fff','#ff9fd0'],2,.05,.8)}}}
+ else{P.uvIdle+=dt;if(P.uvIdle>.6)P.bat=Math.min(P.maxbat,P.bat+16*dt);if(P.uvLock&&P.bat>=P.maxbat*.2)P.uvLock=false}
+ P.prompt=nearestInteract();
+ // explored
+ if(((gtime*4)|0)!==LV.exFrame){LV.exFrame=(gtime*4)|0;const cx0=P.x|0,cy0=P.y|0;for(let y=cy0-4;y<=cy0+4;y++)for(let x=cx0-4;x<=cx0+4;x++)if(x>=0&&y>=0&&x<MW&&y<MH)LV.explored[y*MW+x]=1}}
+function updParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.vz-=2.5*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.z<0){p.z=0;p.vz*=-.3}}
+ for(let i=pops.length-1;i>=0;i--){pops[i].t+=dt;if(pops[i].t>1.5)pops.splice(i,1)}for(let i=msgs.length-1;i>=0;i--){msgs[i].time-=dt;if(msgs[i].time<=0)msgs.splice(i,1)}}
+
+/* ================= flow: start, finish, die ================= */
+let mode='title',shopMid=false,mdx=0,mouseX=W/2,mouseIn=false,locked=false;
+const keys={};
+function startLevel(n){genLevel(n);updFlow(0);bannerT=4;bannerTxt=LV.info.name;msg(`${CHEMS[runChem].label} run: find all ${LV.need.length} parts of the reaction.`);msg(LV.info.kinds.length+' kinds of contamination here. Hold the UV wand on them. Field guide: pause menu.');
+ setMode('play');lock();startMusic();}
+function playerDied(){if(P.dead)return;P.dead=true;unlock();sfx('dead');LV.done=true;setTimeout(()=>{save();postScore();
+ $('dB').innerHTML=`<div>${esc(LV.info.name)}</div><div>Grant money kept: <b class="cash">$${SV.cash.toLocaleString()}</b></div><div>Score so far: <b>${scoreOf().toLocaleString()}</b></div>`;renderLB();setMode('dead')},700)}
+
+/* ================= quiz ================= */
+const QS=[
+["Two samples, same assay and efficiency: sample X has Ct 22, sample Y has Ct 25. Which has more starting template?", ["Sample X", "Sample Y", "They are equal"], 0, "A lower Ct means the signal crossed the threshold sooner, so there was more template to start."],
+["What does Ct represent?", ["The cycle where fluorescence crosses the threshold", "The total number of cycles in the run", "The cycle where the curve plateaus"], 0, "Ct (or Cq) is the cycle at which the signal crosses the threshold."],
+["The baseline in an amplification plot is...", ["Early-cycle background fluorescence (about cycles 3 to 15)", "The plateau", "The exponential phase"], 0, "The baseline is background signal before real amplification rises."],
+["Where should the threshold be set?", ["In the exponential phase, above baseline noise", "In the baseline", "At the plateau"], 0, "The exponential phase is where the signal doubles predictably."],
+["An NTC shows amplification at Ct 36. Most likely...", ["Primer-dimers or contamination", "A strong target", "RNA degradation"], 0, "Nothing should amplify without template, so suspect dimers or contamination."],
+["A no-RT control detects...", ["Genomic DNA contamination", "Primer-dimers", "Probe degradation"], 0, "If it amplifies without reverse transcriptase, DNA is in your RNA prep."],
+["At 100% efficiency a 10-fold dilution shifts Ct by about...", ["3.3 cycles", "1 cycle", "10 cycles"], 0, "log2(10) is about 3.32 cycles."],
+["A 1:100 dilution at 100% efficiency shifts Ct by about...", ["6.6 cycles", "3.3 cycles", "100 cycles"], 0, "Two 10-fold steps: 2 x 3.32."],
+["SYBR Green fluoresces when it binds...", ["Any double-stranded DNA", "Only the target amplicon", "The probe"], 0, "That is why SYBR cannot separate target from primer-dimers."],
+["What is the best post-run specificity check for SYBR?", ["Melt curve analysis", "ROX normalization", "Fewer cycles"], 0, "Different products melt at different temperatures."],
+["A small lower-temperature melt peak, strongest in the NTC, suggests...", ["Primer-dimer", "Excellent specificity", "Probe cleavage"], 0, "Short primer-dimer products melt at lower temperatures."],
+["The qPCR efficiency formula from a standard curve slope is...", ["E = 10^(-1/slope) - 1", "E = 10^slope - 1", "E = 2^slope"], 0, "A slope of -3.32 gives 100%."],
+["A standard curve slope of -3.32 means about...", ["100% efficiency", "50% efficiency", "200% efficiency"], 0, "Perfect doubling each cycle gives a slope of about -3.32."],
+["A slope of -3.6 is roughly...", ["90% efficiency", "110% efficiency", "70% efficiency"], 0, "10^(-1/-3.6) - 1 is about 0.896."],
+["A standard curve gives 118% efficiency. Best interpretation?", ["Likely an artifact such as inhibitors or pipetting error", "Better than perfect", "Add more cycles"], 0, "Efficiency above 100% is not real; check dilutions, inhibitors and pipetting."],
+["An R-squared of 0.999 on a standard curve tells you...", ["Ct is linear with log quantity", "The assay is specific", "There is no contamination"], 0, "R-squared measures linearity, not specificity."],
+["Treated: target Ct 24, reference Ct 18. Control: target Ct 27, reference Ct 18. Fold change?", ["8-fold higher", "3-fold higher", "9-fold higher"], 0, "Delta-delta Ct is -3, so 2^3 = 8."],
+["The 2^-ddCt method assumes...", ["Target and reference amplify with similar, near-100% efficiency", "Efficiencies are very different", "No reference gene is needed"], 0, "If efficiencies differ, use an efficiency-corrected method."],
+["ROX is commonly used as...", ["A passive reference dye that normalizes non-PCR signal differences", "A probe quencher", "A reference gene"], 0, "It is not part of the PCR; it corrects well-to-well optical and volume differences."],
+["MIQE 2.0 (2025) on the delta-delta Cq approach...", ["Strongly recommends against relying on it", "Requires it", "Bans it for TaqMan"], 0, "It favors efficiency-corrected quantities and validated reference genes."],
+["In a duplex with an abundant target A and a rare target B, to keep A from starving B you...", ["Limit A's primer concentration", "Increase A's primers", "Remove the NTC"], 0, "Limiting the abundant target's primers leaves reagents for the rare one."],
+["In a TaqMan assay, signal appears when...", ["The polymerase cleaves the probe, separating reporter from quencher", "The probe binds any DNA", "The lid closes"], 0, "The 5-prime nuclease activity cuts the bound probe."],
+["UNG in a master mix helps prevent...", ["Carryover of dU-containing amplicons from earlier runs", "Evaporation", "Photobleaching"], 0, "It only degrades uracil-containing products, so keep annealing above 55 C."],
+["In PowerTrack SYBR Green Master Mix, the reaction turning from blue to green tells you...", ["Sample has been added", "The mix is contaminated", "The run has finished"], 0, "The inert blue tracking dye changes color when sample is added."],
+["The QuantStudio flag HIGHSD points to...", ["Replicate Cq values too far apart: check pipetting and mixing", "Excess dye", "A missing instrument"], 0, "Pipetting, mixing and setup errors are the usual causes."],
+["The QuantStudio flag BADROX means...", ["The passive reference is abnormal (droplets, evaporation, leaks, volume error)", "The NTC amplified", "Primer-dimers formed"], 0, "ROX should be steady across wells."],
+["Which dyes can make a 4-plex TaqMan reaction?", ["FAM, VIC, ABY and JUN", "Only FAM", "Only ROX"], 0, "Each target needs its own dye channel."],
+["A target-negative well with a positive internal positive control (IPC) is...", ["A true negative", "Inhibition", "A strong positive"], 0, "The IPC proves the reaction could amplify."],
+["Digital PCR counts molecules using...", ["Poisson statistics on positive and negative partitions", "Melt curves", "Delta-delta Ct"], 0, "No standard curve is needed for absolute quantification."],
+["Why can SYBR Green not be multiplexed by color?", ["It fluoresces on any dsDNA, so products cannot be told apart", "It needs ROX", "It has no master mix"], 0, "A probe-based dye per target is what makes multiplexing possible."],
+["Why is TaqMan generally more specific than SYBR?", ["The probe must also bind the target to give signal", "It uses fewer cycles", "It has no primers"], 0, "Primer-dimers and non-specific products lack the probe sequence."],
+["The flag AMPNC means...", ["Amplification in the negative control: suspect contamination", "No amplification", "Passive reference too low"], 0, "Decontaminate and use fresh aliquots."],
+["Why use aerosol-barrier filter tips?", ["They stop aerosols carrying DNA into the pipette and the next sample", "They make pipettes faster", "They cool the sample"], 0, "Aerosols are a classic route for cross-contamination."],
+["Best habit to prevent PCR contamination?", ["Separate pre- and post-PCR areas", "Open all tubes together", "Reuse tips"], 0, "Amplicons are the enemy of the next experiment."],
+["A hot-start polymerase is...", ["Inactive until the first heating step", "Always on", "Only for RNA"], 0, "That reduces non-specific products and primer-dimers."],
+["Reverse transcriptase makes...", ["cDNA from RNA", "RNA from protein", "Protein from DNA"], 0, "That is the first step of RT-qPCR."]];
+let qBag=[],curQ=null,qE=null;
+function openQuiz(e){if(mode!=='play')return;qE=e;if(!qBag.length)qBag=QS.map((_,i)=>i).sort(()=>Math.random()-.5);const q=QS[qBag.pop()];
+ const order=[0,1,2].sort(()=>Math.random()-.5);curQ={q,order,done:false};LV.quizTot++;
+ $('qText').textContent=pick(['Got data?','Is it significant?','Why only n=2?','Quick question before you go...','Did you run your controls?'])+' '+q[0];
+ $('qOpts').innerHTML=order.map((oi,i)=>`<button class="qo" data-i="${i}"><kbd>${i+1}</kbd>${esc(q[1][oi])}</button>`).join('');$('qRes').textContent='';$('bQuizGo').hidden=true;
+ {const g=$('qFace').getContext('2d');g.clearRect(0,0,110,120);g.fillStyle=lgr(g,0,0,0,120,['#10303c','#0a1a24']);g.fillRect(0,0,110,120);g.save();g.translate(0,0);box(g,12,82,86,50,'#f6f8fa','#8b99a3',8);g.fillStyle='#7fb0ee';g.beginPath();g.moveTo(40,82);g.lineTo(70,82);g.lineTo(55,104);g.fill();g.restore();gusHead(g,55,60,2.8,true)}
+ unlock();setMode('quiz');sfx('boop')}
+function answerQuiz(i){if(!curQ||curQ.done)return;curQ.done=true;const ok=curQ.order[i]===curQ.q[2];const bs=$('qOpts').children;
+ for(let k=0;k<bs.length;k++){if(curQ.order[k]===curQ.q[2])bs[k].classList.add('ok');else if(k===i)bs[k].classList.add('no');bs[k].disabled=true}
+ if(ok){SV.quiz++;LV.quizOK++;const v=gain(120);P.hp=Math.min(P.maxhp,P.hp+10);sfx('ok');$('qRes').innerHTML=`<b style="color:#7dff6a">Correct! +$${v} and +10 integrity.</b> ${esc(curQ.q[3])}`;qE.cool=35}
+ else{P.hp-=8;sfx('bad');$('qRes').innerHTML=`<b style="color:#ff9fc4">Not quite. -8 integrity.</b> ${esc(curQ.q[3])}`;qE.cool=22;if(P.hp<=0)P.hp=1}
+ save();$('bQuizGo').hidden=false;$('bQuizGo').focus()}
+function closeQuiz(){if(mode!=='quiz')return;curQ=null;P.hurtT=1.5;setMode('play');lock()}
+
+/* ================= pipetting minigame ================= */
+let PIP=null;
+function openPip(){const miss=LV.need.filter(r=>!LV.have[r.id]);if(miss.length){msg('The Pipette Bench needs: '+miss.map(r=>r.name).join(', ')+'.');sfx('nope');return}
+ if(LV.plate){msg('Plate already loaded. Run to the QuantStudio!');return}
+ PIP={well:0,miss:0,t:Math.random()*6,speed:2.2,zone:.17+.035*SV.up.pip,zc:rnd(.25,.75),lock:0};unlock();setMode('pip');pipDom();$('pMsg').textContent='';sfx('boop')}
+function pipDom(){const z=PIP.zone;$('pZone').style.left=((PIP.zc-z/2)*100)+'%';$('pZone').style.width=(z*100)+'%';document.querySelectorAll('.well').forEach((w,i)=>w.classList.toggle('f',i<PIP.well))}
+function pipPos(){return .5+.5*Math.sin(PIP.t*PIP.speed)}
+function dispense(){if(mode!=='pip'||!PIP||PIP.lock>0)return;const m=pipPos();
+ if(Math.abs(m-PIP.zc)<PIP.zone/2){PIP.well++;sfx('click');$('pMsg').textContent=['Nice meniscus.','Clean dispense.','Textbook technique.'][PIP.well-1]||'Nice!';PIP.speed*=1.18;PIP.zone=Math.max(.1,PIP.zone-.015);PIP.zc=rnd(.2,.8);
+  if(PIP.well>=3){pipDom();PIP.lock=9;setTimeout(()=>{finishPip()},500);return}}
+ else{PIP.miss++;sfx('bubble');$('pMsg').textContent=pick(['Air bubble! Re-aspirate.','Too far past the stop! Splash.','Tip touched the wall. Classic.'])}
+ pipDom()}
+function finishPip(){if(mode!=='pip'||!PIP)return;LV.pipMiss=PIP.miss;const v=gain(PIP.miss===0?100:40);LV.plate=true;map[LV.exit]=T.EXON;sfx('open');
+ msg(`Plate loaded${PIP.miss===0?' with perfect technique':''}! +$${v}. The QuantStudio is ready: run to it!`);bannerT=3;bannerTxt='PLATE LOADED: RUN TO THE QUANTSTUDIO';
+ const s=LV.start;enemies.push({t:'pi',x:s.x,y:s.y,hp:1,dead:false,dt:0,fl:0,cool:0,walkT:0,dir:[1,0],turnT:1,mood:'',woke:true});
+ PIP=null;setMode('play');lock()}
+
+/* ================= HUD ================= */
+function bar(x,y,w,h,v,col,label){cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(x-2,y-2,w+4,h+4);cx.fillStyle='#10222c';cx.fillRect(x,y,w,h);cx.fillStyle=col;cx.fillRect(x,y,w*clamp(v,0,1),h);txt(cx,label,x+4,y+h-3,'bold 9px Verdana','#fff')}
+
+function objective(){const need=LV.need.filter(r=>!LV.have[r.id]);if(need.length){let best=null,bd=1e9;for(const it of items){if(it.k!=='reag'||LV.have[it.id])continue;const f=flow[(it.y|0)*MW+(it.x|0)],d=f>=0?f:99+Math.hypot(it.x-P.x,it.y-P.y);if(d<bd){bd=d;best=it}}
+  if(best)return{x:best.x,y:best.y,label:'Find: '+REAG.find(r=>r.id===best.id).name}}
+ if(!LV.plate)return{x:LV.station.x,y:LV.station.y,label:'Load the plate at the Pipette Bench'};return{x:LV.exitFront.x,y:LV.exitFront.y,label:`Run to the ${LV.info.inst}!`}}
+const mmss=s=>`${(s/60)|0}:${String((s|0)%60).padStart(2,'0')}`;
+function drawMap(){const s=6,ox=W/2-P.x*s,oy=H/2-P.y*s;cx.fillStyle='rgba(2,10,18,.8)';cx.fillRect(0,0,W,H);
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(!LV.explored[i])continue;cx.fillStyle=map[i]===0?'#16394a':(i===LV.exit?(LV.plate?'#5dff9a':'#ffb000'):'#4a6b7a');cx.fillRect(ox+x*s,oy+y*s,s,s)}
+ const dot=(x,y,c,r)=>{cx.fillStyle=c;cx.beginPath();cx.arc(ox+x*s,oy+y*s,r,0,TAU);cx.fill()};
+ if(LV.explored[(LV.station.y|0)*MW+(LV.station.x|0)])dot(LV.station.x,LV.station.y,'#19d3c5',3.5);
+ for(const it of items)if(it.k==='reag'&&LV.explored[(it.y|0)*MW+(it.x|0)])dot(it.x,it.y,'#ffd23a',3);
+ cx.save();cx.translate(W/2,H/2);cx.rotate(P.a);cx.fillStyle='#fff';cx.beginPath();cx.moveTo(7,0);cx.lineTo(-5,-5);cx.lineTo(-5,5);cx.fill();cx.restore();
+ stxt('TAB: CLOSE MAP',W/2,H-10,'11px Verdana','#9fb8bd','center')}
+
+/* ================= audio ================= */
+const A={ctx:null,playing:false,step:0,bar:0,next:0,timer:null};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function audioInit(){if(A.ctx){if(A.ctx.state==='suspended')A.ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=A.ctx=new C();
+ const comp=c.createDynamicsCompressor();comp.connect(c.destination);A.master=c.createGain();A.master.gain.value=SV.opts.mute?0:.85;A.master.connect(comp);
+ A.mus=c.createGain();A.mus.gain.value=.5;A.mus.connect(A.master);A.sfx=c.createGain();A.sfx.gain.value=.9;A.sfx.connect(A.master);
+ const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=nb}
+function tone(type,f0,f1,t,dur,vol,dest,att){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);att=att||.004;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
+function noise(t,dur,vol,dest,type,f,f1){const c=A.ctx,s=c.createBufferSource();s.buffer=A.nb;s.loop=true;const bq=c.createBiquadFilter();bq.type=type||'lowpass';bq.frequency.setValueAtTime(f||2000,t);if(f1)bq.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(bq);bq.connect(g);g.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+const sfxLast={};
+function sfx(name){if(!A.ctx||A.ctx.state!=='running')return;const c=A.ctx,t=c.currentTime,o=A.sfx;if(sfxLast[name]&&t-sfxLast[name]<.05)return;sfxLast[name]=t;
+ switch(name){
+  case'pick':[660,880,1320].forEach((f,i)=>tone('square',f,f,t+i*.06,.12,.12,o));break;
+  case'cash':tone('square',1200,1200,t,.07,.1,o);tone('square',1800,1800,t+.07,.14,.1,o);break;
+  case'clean':noise(t,.35,.25,o,'highpass',2500,6000);tone('triangle',500,1400,t,.3,.12,o);break;
+  case'hurt':tone('sawtooth',220,70,t,.3,.25,o);noise(t,.15,.2,o,'lowpass',800);break;
+  case'glove':tone('triangle',500,300,t,.15,.2,o);noise(t,.08,.15,o,'highpass',3000);break;
+  case'ok':[523,659,784,1047].forEach((f,i)=>tone('square',f,f,t+i*.08,.16,.12,o));break;
+  case'bad':tone('sawtooth',300,150,t,.3,.2,o);tone('sawtooth',250,110,t+.18,.35,.2,o);break;
+  case'click':tone('square',1800,900,t,.05,.15,o);tone('sine',500,500,t+.04,.12,.15,o);break;
+  case'bubble':tone('sine',300,900,t,.15,.2,o);tone('sine',400,1100,t+.1,.12,.15,o);break;
+  case'open':[392,523,659,784,1047].forEach((f,i)=>tone('square',f,f,t+i*.07,.2,.12,o));break;
+  case'win':for(let i=0;i<6;i++){tone('square',1500,1500,t+i*.18,.1,.12,o);tone('square',1000,1000,t+i*.18+.09,.1,.1,o)}[523,659,784,1047,1319].forEach((f,i)=>tone('triangle',f,f,t+1.1+i*.1,.5,.18,o));break;
+  case'dead':tone('sawtooth',400,40,t,.9,.25,o);break;
+  case'nope':tone('square',200,150,t,.12,.12,o);break;
+  case'boop':tone('sine',880,1320,t,.15,.18,o);break}}
+/* chiptune: Am F C G, per-level key and tempo */
+const CH=[[45,[57,60,64]],[41,[53,57,60]],[48,[55,60,64]],[43,[55,59,62]]];
+const KEYS=[0,2,-2,3,0],BPM=[112,100,124,108,134],PENT=[0,3,5,7,10,12,15];
+function startMusic(){if(!A.ctx)return;A.playing=true;if(A.timer)return;A.next=A.ctx.currentTime+.1;A.step=0;A.bar=0;A.timer=setInterval(sched,30)}
+function stopMusic(){A.playing=false}
+function sched(){if(!A.ctx||!A.playing||A.ctx.state!=='running')return;const li=LV&&LV.info?LV.info.idx:0,st=60/(BPM[li]+((LV&&LV.info?LV.info.cycle:0)*6))/4;while(A.next<A.ctx.currentTime+.15){playStep(A.bar,A.step,A.next,li);A.next+=st;A.step++;if(A.step>=16){A.step=0;A.bar++}}}
+function playStep(bar,s,t,li){const ch=CH[bar%4],tr=KEYS[li],root=ch[0]+tr,m=A.mus;
+ if(s%4===0){tone('sine',150,45,t,.2,.5,m);}
+ if(s===4||s===12)noise(t,.12,.22,m,'highpass',1500);
+ if(s%2===1)noise(t,.04,.1,m,'highpass',7000);
+ if([0,3,6,8,10,13].includes(s))tone('triangle',mtof(root),mtof(root),t,.2,.3,m);
+ const arp=[0,1,2,1][s%4];if(s%2===0||bar%8>=4)tone('square',mtof(ch[1][arp]+tr+12),mtof(ch[1][arp]+tr+12),t,.09,.045,m);
+ if(bar%8>=4&&s%2===0&&Math.random()<.5)tone('triangle',mtof(57+tr+PENT[ri(0,6)]),mtof(57+tr+PENT[ri(0,6)]),t,.22,.07,m);
+ if(Math.random()<.035)tone('sine',2400,2400,t,.07,.05,m)}
+
+/* ================= UI ================= */
+const SCR=['title','pause','stats','dead','shop','quiz','pip','rules','chem','ana','guide'];
+function setMode(m){mode=m;document.body.classList.toggle('playing',m==='play');if(m!=='play'){TC.stick=TC.look=null;TC.mx=TC.my=0;$('stick').style.display='none';uvOn=false;showMap=false}SCR.forEach(s=>$(s).classList.toggle('on',s===m));
+ if(A.mus)A.mus.gain.setTargetAtTime(m==='play'||m==='title'?.5:.22,A.ctx.currentTime,.2)}
+function lock(){if(touchMode)return;try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function unlock(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
+function pause(){if(mode!=='play')return;setMode('pause');unlock();syncOpts()}
+function resume(){if(mode!=='pause'||$('rotate').classList.contains('on'))return;goFull();setMode('play');audioInit();lock()}
+function syncOpts(){$('pMute').checked=SV.opts.mute;$('pSens').value=$('oSens').value=SV.opts.sens}
+function setMute(m){SV.opts.mute=m;if(A.master)A.master.gain.setTargetAtTime(m?0:.85,A.ctx.currentTime,.05);save();if(mode==='play')msg(m?'Sound muted (M)':'Sound on (M)')}
+function openShop(mid){shopMid=mid===true;if(shopMid){unlock();sfx('cash')}setMode('shop');renderShop()}
+function renderShop(){$('shCash').textContent='$'+SV.cash.toLocaleString();const nx=shopMid?LV.n:SV.level;$('shNext').textContent=`Run ${nx}: ${levelInfo(nx).name}`;$('bGo').textContent=shopMid?'BACK TO THE LAB':'START THE NEXT RUN';
+ $('shU').innerHTML=UPG.map(u=>{const lv=SV.up[u.id],mx=lv>=u.max,c=upCost(u);return`<div class="card${mx?' own':''}"><b>${u.name}</b><span>${u.desc}</span><span class="pips">${'&#9679;'.repeat(lv)+'&#9675;'.repeat(u.max-lv)}</span><div class="row"><span class="cash">${mx?'MAXED':'$'+c}</span><button data-up="${u.id}" ${mx||SV.cash<c?'disabled':''}>${mx?'MAX':'BUY'}</button></div></div>`}).join('');
+ $('shC').innerHTML=CONS.map(c=>{const dis=SV.cash<c.price||(c.id==='pizza'&&!shopMid);return`<div class="card"><b>${c.name}</b><span>${c.desc}</span><div class="row"><span class="cash">$${c.price}</span><button data-con="${c.id}" ${dis?'disabled':''}>BUY</button></div></div>`}).join('')}
+function buyUp(id){const u=UPG.find(x=>x.id===id),c=upCost(u);if(SV.up[id]>=u.max||SV.cash<c)return;SV.cash-=c;SV.up[id]++;if(shopMid){P.maxhp=100+20*SV.up.coat;P.maxbat=100*(1+.25*SV.up.bat)}save();sfx('cash');renderShop()}
+function buyCon(id){const c=CONS.find(x=>x.id===id);if(SV.cash<c.price)return;SV.cash-=c.price;
+ if(id==='pizza'){if(!shopMid)return;P.hp=Math.min(P.maxhp,P.hp+50)}else if(id==='coffee'){if(shopMid)P.coffee=25;else SV.buff.coffee=1}else{if(shopMid)P.gloves+=3;else SV.buff.gloves=1}
+ save();sfx('pick');renderShop()}
+$('shU').onclick=e=>{const b=e.target.closest('button[data-up]');if(b)buyUp(b.dataset.up)};$('shC').onclick=e=>{const b=e.target.closest('button[data-con]');if(b)buyCon(b.dataset.con)};
+$('bGo').onclick=()=>{if(shopMid){setMode('play');audioInit();lock()}else{audioInit();gotoRun()}};
+$('bToShop').onclick=()=>openShop(false);$('bDeadShop').onclick=()=>openShop(false);$('bPShop').onclick=()=>openShop(true);
+
+/* boss key */
+let xlOn=false;
+function toggleBoss(){xlOn=!xlOn;$('xl').classList.toggle('on',xlOn);if(xlOn){if(mode==='play')pause();buildXL();if(A.ctx)A.ctx.suspend()}else if(A.ctx)A.ctx.resume()}
+function buildXL(){const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let h='<tr><th></th>'+'ABCDEFGHIJKLMN'.split('').map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+ const rows=['Bookings','Pipeline (weighted)','Commit','Best case','Win rate %','Avg deal size','Instruments placed','Reagent pull-through','Service contracts','Quota','Attainment %','Forecast','Variance','Run rate','Open opps','Demos completed','Travel spend','Margin'];
+ h+='<tr><th>1</th><td><b>Line item</b></td>'+months.map(m=>'<td><b>'+m+'</b></td>').join('')+'<td><b>FY</b></td></tr>';
+ rows.forEach((r,i)=>{h+='<tr><th>'+(i+2)+'</th><td>'+r+'</td>';let s=0;for(let m=0;m<12;m++){const v=Math.round(rnd(40,240)*10)/10;s+=v;h+='<td>'+v.toLocaleString()+'</td>'}h+='<td><b>'+Math.round(s).toLocaleString()+'</b></td></tr>'});$('xlt').innerHTML=h}
+
+/* ================= qPCR: chemistry, rules, contamination scoring, analysis ================= */
+function penFor(ch){let p=0;for(const k in LV.hits)p+=PEN[ch][k]*(LV.resSum[k]||0);return p}
+const qOf=(ch,bonus)=>{const C=CHEMS[ch];return Math.max(5,Math.min(C.cap,C.base-penFor(ch)-3*Math.min(3,LV.pipMiss||0)+(bonus||0)))};
+const liveQ=()=>qOf(LV.chem,0);
+function contamHit(e){if(P.dead||P.hurtT>0||mode!=='play')return;const K=CK[e.kind];
+ const res=Math.max(.2,1-.12*SV.up.tips-(e.kind==='amplicon'?.2*SV.up.ung:0));const g0=P.gloves;
+ hurtPlayer(Math.max(2,Math.round(K.dmg*res)),K.quip);
+ if(P.gloves===g0&&P.hurtT>0){LV.hits[e.kind]++;LV.resSum[e.kind]=(LV.resSum[e.kind]||0)+res;const pn=PEN[LV.chem][e.kind]*res;popText('-'+(pn<10?pn.toFixed(1):Math.round(pn))+'% data','#ff9fd0')}}
+let rulesAfter='chem';
+function openRules(after){rulesAfter=after;$('bRulesGo').textContent=after==='chem'?'GOT IT: CHOOSE MY CHEMISTRY':after==='chem2'?'BACK TO CHEMISTRY CHOICE':after==='pause'?'BACK TO PAUSE':'BACK TO TITLE';setMode('rules');$('rules').scrollTop=0}
+function closeRules(){if(rulesAfter==='chem')openChem();else setMode(rulesAfter==='pause'?'pause':'title')}
+function gotoRun(){if(!SV.rules){SV.rules=1;save();openRules('chem')}else openChem()}
+function openChem(){const i=levelInfo(SV.level);$('chRun').innerHTML=`Run ${SV.level}: <b style="color:#ffd88a">${esc(i.name)}</b> on the <b style="color:#9ff5ec">${i.inst}</b><br><b>${i.kinds.length} kinds</b> of contamination in this lab (see the field guide)`;setMode('chem')}
+function pickChem(c){if(mode!=='chem')return;runChem=c;SV.chem=c;save();startLevel(SV.level)}
+function levelDone(){if(mode!=='play')return;startAnalysis()}
+
+/* ---- Design & Analysis minigame ---- */
+let ANA=null;
+function startAnalysis(){unlock();const sy=LV.chem==='sybr',h=LV.hits,idx=LV.info.idx;
+ const w=(h.inhib+h.glove)>0?1.8:1.44,ct=22+Math.random()*3+1.2*(h.rnase+h.inhib+h.glove),spread=LV.pipMiss>0?.8+.35*LV.pipMiss:.12;
+ const ntcSig=NTCK[LV.chem].reduce((a,k)=>a+(h[k]||0),0);
+ const ntcCt=ntcSig>0?Math.max(26,36-2.5*ntcSig+Math.random()*2):null;
+ const reps=[0,1,2].map(()=>(Math.random()*2-1)*spread);
+ const c50=ct-w*Math.log(.1/.9);
+ const steps=['thr',sy?'melt':'probe','flag'];if(idx>=2)steps.push('ddct');
+ ANA={step:0,steps,w,ct,c50,reps,spread,ntcCt,ntcSig,sy,thr:.0025,bonus:0,right:0,asked:0,done:false,
+  noise:Array.from({length:42},()=>1+(Math.random()-.5)*.5),dimer:sy?Math.min(1.1,.2+.2*ntcSig+.25*h.primerdimer):0,clean:sy&&ntcSig===0&&h.primerdimer===0&&Math.random()<.4};
+ setMode('ana');anaStep()}
+function curves(){const A=ANA,list=A.reps.map((o,i)=>({c50:A.c50+o,A:1,w:A.w,col:['#19d3c5','#7ff5ea','#3ab0ff'][i],ntc:false}));
+ if(A.ntcCt)list.push({c50:A.ntcCt-A.w*Math.log(.1/.9),A:.7,w:A.w,col:'#ff9f1a',ntc:true});
+ else if(A.sy)list.push({c50:33,A:.012,w:1.6,col:'#ff9f1a',ntc:true});
+ else list.push({c50:60,A:.0001,w:1.6,col:'#ff9f1a',ntc:true});
+ return list}
+const curveY=(cv,c)=>Math.max(.0035,cv.A/(1+Math.exp(-(c-cv.c50)/cv.w)))*ANA.noise[Math.min(41,c|0)];
+function ctOf(cv,thr){if(thr<.006)return null;if(thr>=cv.A*.98)return null;const c=cv.c50+cv.w*Math.log(thr/(cv.A-thr));return c>40||c<1?null:c}
+function drawAmp(reveal){const cv=$('anaCv'),g=cv.getContext('2d'),w=cv.width,h=cv.height,L=58,R=14,T=14,B=32,pw=w-L-R,ph=h-T-B;g.clearRect(0,0,w,h);g.fillStyle='#0b141b';g.fillRect(0,0,w,h);
+ const X=c=>L+pw*(c/40),Y=y=>T+ph*(1-(Math.log10(y)+3)/3.18);
+ g.fillStyle='rgba(120,160,190,.12)';g.fillRect(X(3),T,X(15)-X(3),ph);txt(g,'BASELINE (about cycles 3-15)',X(9),T+13,'11px Verdana','#7fa0b0','center');
+ if(reveal){g.fillStyle='rgba(93,255,154,.14)';g.fillRect(L,Y(.3),pw,Y(.01)-Y(.3));txt(g,'good threshold zone: exponential phase, above the noise',L+pw-6,Y(.3)+13,'11px Verdana','#5dff9a','right')}
+ g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;g.font='11px Verdana';
+ for(let e=-3;e<=0;e++){const y=Y(Math.pow(10,e));g.beginPath();g.moveTo(L,y+.5);g.lineTo(L+pw,y+.5);g.stroke();txt(g,e===0?'1':'1e'+e,L-6,y+4,'11px Verdana','#8fb4b9','right')}
+ for(let c=0;c<=40;c+=5){g.beginPath();g.moveTo(X(c)+.5,T);g.lineTo(X(c)+.5,T+ph);g.stroke();txt(g,c,X(c),h-16,'11px Verdana','#8fb4b9','center')}
+ txt(g,'Cycle',L+pw/2,h-3,'11px Verdana','#8fb4b9','center');g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);txt(g,'Delta Rn (log scale)',0,0,'11px Verdana','#8fb4b9','center');g.restore();
+ for(const c of curves()){g.strokeStyle=c.col;g.lineWidth=c.ntc?1.8:2.2;if(c.ntc)g.setLineDash([5,3]);g.beginPath();for(let k=1;k<=40;k++){const x=X(k),y=Y(Math.min(1.4,curveY(c,k)));k===1?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();g.setLineDash([])}
+ const ty=Y(ANA.thr);g.strokeStyle='#ff3ea5';g.lineWidth=2;g.beginPath();g.moveTo(L,ty);g.lineTo(L+pw,ty);g.stroke();txt(g,'threshold',L+4,ty-4,'bold 11px Verdana','#ff9fd0')}
+function ctReadout(){const cs=curves(),thr=ANA.thr;if(thr<.006)return'<b style="color:#ff9fd0">Threshold is inside the baseline noise: Ct values are unreliable.</b>';
+ const f=v=>v===null?'Undetermined':v.toFixed(1);const s=cs.slice(0,3).map(c=>ctOf(c,thr)),n=ctOf(cs[3],thr);
+ return `Sample Ct: <b>${s.map(f).join(' / ')}</b> &nbsp;|&nbsp; NTC Ct: <b style="color:#ffb000">${f(n)}</b>`}
+function drawMelt(){const cv=$('anaCv'),g=cv.getContext('2d'),w=cv.width,h=cv.height,L=58,R=14,T=14,B=32,pw=w-L-R,ph=h-T-B;g.clearRect(0,0,w,h);g.fillStyle='#0b141b';g.fillRect(0,0,w,h);
+ const gs=(x,m,s)=>Math.exp(-Math.pow((x-m)/s,2)/2),X=x=>L+pw*x,Y=y=>T+ph*(1-y*.9);
+ g.strokeStyle='rgba(255,255,255,.1)';for(let i=0;i<=4;i++){g.beginPath();g.moveTo(L,Y(i/4)+.5);g.lineTo(L+pw,Y(i/4)+.5);g.stroke()}
+ txt(g,'60 C',L,h-16,'11px Verdana','#8fb4b9','center');txt(g,'95 C',L+pw,h-16,'11px Verdana','#8fb4b9','center');txt(g,'Temperature (illustrative curve)',L+pw/2,h-3,'11px Verdana','#8fb4b9','center');
+ g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);txt(g,'-d(Rn)/dT',0,0,'11px Verdana','#8fb4b9','center');g.restore();
+ const A=ANA,draw=(fn,col,dash)=>{g.strokeStyle=col;g.lineWidth=2.2;g.setLineDash(dash||[]);g.beginPath();for(let i=0;i<=200;i++){const x=i/200,y=fn(x);i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y))}g.stroke();g.setLineDash([])};
+ draw(x=>.02+gs(x,.66,.035)+(A.clean?0:A.dimer*gs(x,.4,.04)),'#19d3c5');
+ draw(x=>.02+(A.clean?0:Math.min(1,A.dimer*1.5)*gs(x,.4,.04)),'#ff9f1a',[5,3]);
+ txt(g,'sample',X(.66)+30,Y(1)+4,'bold 12px Verdana','#19d3c5');txt(g,'NTC (dashed)',X(.4)-70,Y(.4)-10,'bold 12px Verdana','#ffb000')}
+function anaAsk(opts,correct,expl,extra){const order=opts.map((_,i)=>i).sort(()=>Math.random()-.5);ANA.q={order,correct,expl,done:false,extra};
+ $('anaOpts').innerHTML=order.map((oi,i)=>`<button class="qo" data-i="${i}"><kbd>${i+1}</kbd>${esc(opts[oi])}</button>`).join('');$('anaQ').hidden=false}
+function anaAnswer(i){const q=ANA.q;if(!q||q.done)return;q.done=true;const ok=q.order[i]===q.correct,bs=$('anaOpts').children;
+ for(let k=0;k<bs.length;k++){if(q.order[k]===q.correct)bs[k].classList.add('ok');else if(k===i)bs[k].classList.add('no');bs[k].disabled=true}
+ ANA.asked++;if(ok){ANA.right++;ANA.bonus+=4;sfx('ok')}else sfx('bad');
+ $('anaRes').innerHTML=(ok?'<b style="color:#7dff6a">Right call. +4% data quality.</b> ':'<b style="color:#ff9fc4">Not quite.</b> ')+q.expl;anaNextBtn()}
+function anaNextBtn(){const last=ANA.step>=ANA.steps.length-1;$('anaNext').textContent=last?'PUBLISH RESULTS':'NEXT STEP';$('anaNext').hidden=false}
+function anaStep(){const s=ANA.steps[ANA.step],A=ANA,sy=A.sy;$('anaN').textContent=`Step ${A.step+1} of ${A.steps.length}`;$('anaRes').innerHTML='';$('anaNext').hidden=true;$('anaCtl').hidden=true;$('anaQ').hidden=true;$('anaCv').hidden=false;$('anaFlag').innerHTML='';
+ if(s==='thr'){$('anaH').textContent='Amplification Plot: set the threshold';$('anaTxt').innerHTML=`Your ${LV.info.inst} run finished. Drag the pink threshold line into the <b>exponential phase</b>: above the baseline noise and well below the plateau. The Ct is the cycle where each curve crosses it.`;
+  $('anaCtl').hidden=false;$('anaThr').value=12;$('anaThr').disabled=false;$('bThr').disabled=false;A.thr=Math.pow(10,-3+.12*3.2);drawAmp(false);$('anaCt').innerHTML=ctReadout()}
+ else if(s==='melt'){$('anaH').textContent='Melt Curve: did SYBR read only your target?';drawMelt();
+  $('anaTxt').innerHTML=A.clean?'SYBR Green binds any double-stranded DNA, so after the run you check specificity with a melt curve. Your sample (solid) shows one sharp peak and the NTC (dashed) is flat.':'SYBR Green binds any double-stranded DNA, so after the run you check specificity with a melt curve. Your sample (solid) shows a second peak at a LOWER temperature, and the NTC (dashed) shows that same peak.';
+  if(A.clean)anaAsk(['Good evidence of a single product (though not absolute proof)','It proves there is no contamination at all','SYBR is exactly as specific as a probe'],0,'A single sharp melt peak with a flat NTC is good evidence of one product. It still is not proof, which is why probe-based TaqMan assays are the higher-specificity choice.');
+  else anaAsk(['A primer-dimer or non-specific product that SYBR counted as signal','Your real target, just at a different temperature','Probe cleavage'],0,'Primer-dimers melt at a lower temperature and appear in the NTC. SYBR Green cannot tell them from your target, so they add to the signal. Fix with primer redesign or optimization, or use a TaqMan probe, which only gives signal on its target.')}
+ else if(s==='probe'){$('anaH').textContent='TaqMan: how do you know the signal is your target?';$('anaCv').hidden=true;
+  if(LV.info.idx===0||Math.random()<.4){$('anaTxt').innerHTML='There is no melt curve in a TaqMan run. Your NTC is flat and your samples amplify.';anaAsk(['The probe must hybridize to your target and be cleaved, so primer-dimers and unrelated DNA stay dark','You cannot know without running a gel','The ROX dye proves the product is correct'],0,'In a TaqMan assay the 5-prime nuclease activity of the polymerase cleaves the probe, separating the reporter from the quencher. Only products that contain the probe sequence give signal.')}
+  else if(Math.random()<.5){$('anaTxt').innerHTML='A sample well: the target channel (FAM) is <b>negative</b> but the internal positive control (VIC) is <b>positive</b>.';anaAsk(['A true negative: the IPC shows the reaction worked and the target is absent','Inhibition: the reaction failed','Contamination'],0,'An exogenous internal positive control (IPC) proves the reaction can amplify. Target negative with IPC positive is a true negative.')}
+  else{$('anaTxt').innerHTML='A sample well: the target channel (FAM) is <b>negative</b> and the internal positive control (VIC) is <b>also negative</b>.';anaAsk(['Inhibition: the reaction failed, so the negative result cannot be trusted','A true negative','A strong positive'],0,'If the IPC also fails, something inhibited the reaction. You cannot call the sample negative; clean up the sample or dilute it and repeat.')}}
+ else if(s==='flag'){$('anaH').textContent='QC Flags: diagnose the problem';$('anaCv').hidden=true;
+  const H2=LV.hits,f=LV.pipMiss>0?'HIGHSD':A.ntcCt?'AMPNC':H2.fluor>0?'OFFSCALE':H2.evap>0?'BADROX':(H2.rnase+H2.inhib+H2.glove+H2.mycoplasma>0)?'LATE':pick(['BADROX','OFFSCALE','NOAMP']);
+  const D={HIGHSD:['Replicate Cq values are too far apart.','Pipetting, mixing or plate-setup error: re-run with careful replicates','The instrument needs a dye calibration','Primer-dimers: check the melt curve','HIGHSD means the replicate Cq spread is too high. The usual causes are pipetting, mixing or setup errors.'],
+   AMPNC:[`The no-template control amplified (NTC Ct about ${A.ntcCt?A.ntcCt.toFixed(1):'?'}).`,'Contamination: decontaminate, use fresh aliquots and keep pre- and post-PCR areas separate','Your assay is very sensitive, which is good','Add more cycles','Amplification in a negative control means contamination (or dimers in SYBR). UNG in the master mix and separate pre-PCR areas help.'],
+   LATE:['Every sample amplifies later than expected and the curves look flatter.','Degraded template or carried-over inhibitors: check RNA quality, clean up or dilute the sample','The probe is too bright','Run more cycles and ignore it','RNase damages the RNA template and inhibitors slow the polymerase. Both push Ct later and lower efficiency.'],
+   BADROX:['A few wells show BADROX: the passive reference is abnormal.','Check for droplets, evaporation or seal leaks, volume errors, or the wrong master mix','Add more template','Raise the threshold','The passive reference (ROX) should be steady across wells. Droplets, evaporation, leaks, volume errors or the wrong master mix disturb it.'],
+   OFFSCALE:['A well shows OFFSCALE: the detector is saturated.','Too much probe or dye signal, or fluorescent contamination (background calibration can help)','Too little template','The plate is upside down','OFFSCALE means detector saturation: excess probe or dye, or fluorescent contamination that a background calibration can address.'],
+   NOAMP:['A sample well shows NOAMP: no amplification.','Something essential is missing or failed (template, primers or probe, master mix): check the controls and rebuild','A perfect, very low-Ct reaction','The threshold is too high','NOAMP means no amplification was detected. Check that every reaction component went in, and what your controls did.']}[f];
+  $('anaTxt').innerHTML=`Design &amp; Analysis raised a flag: <span class="flag">${f}</span> ${D[0]}<br>What do you do?`;anaAsk([D[1],D[2],D[3]],0,D[4])}
+ else if(s==='ddct'){$('anaH').textContent='Relative Quantification: fold change by delta-delta Ct';$('anaCv').hidden=true;
+  const d=pick([-4,-3,-2,2,3]),tt=24,tc=24-d,fold=Math.pow(2,-d),fm=v=>v>=1?String(v):String(+v.toFixed(3));
+  $('anaTxt').innerHTML=`Treated: target Ct <b>${tt}</b>, reference gene Ct <b>18</b>. Control: target Ct <b>${tc}</b>, reference gene Ct <b>18</b>. Using 2<sup>-&Delta;&Delta;Ct</sup>, what is the fold change in the treated sample versus control?`;
+  anaAsk([fm(fold)+'-fold',fm(Math.pow(2,d))+'-fold',Math.abs(d)+'-fold'],0,`&Delta;Ct treated = ${tt-18}, &Delta;Ct control = ${tc-18}, so &Delta;&Delta;Ct = ${d}. Fold change = 2<sup>${-d}</sup> = ${fm(fold)}. This assumes target and reference amplify with similar, near-100% efficiency. MIQE 2.0 (2025) strongly recommends against relying on &Delta;&Delta;Cq, so real labs use efficiency-corrected quantities and validated reference genes.`)}}
+function setThreshold(){if(!ANA||ANA.steps[ANA.step]!=='thr'||$('bThr').disabled)return;$('bThr').disabled=true;$('anaThr').disabled=true;const t=ANA.thr,ok=t>=.01&&t<=.3;drawAmp(true);
+ let m;if(ok){ANA.bonus+=4;ANA.right++;sfx('ok');m='<b style="color:#7dff6a">Right call. +4% data quality.</b> The threshold sits in the log-linear exponential phase, above baseline noise and below the plateau, so Ct values are reproducible.'}
+ else if(t<.01){sfx('bad');m='<b style="color:#ff9fc4">Too low.</b> The threshold is in the baseline noise, so Ct values jump around and even a clean NTC can cross it.'}
+ else{sfx('bad');m='<b style="color:#ff9fc4">Too high.</b> Near the plateau the curves bunch together and Ct values become unreliable. Set it in the exponential phase.'}
+ ANA.asked++;const sp=ANA.spread>.4?` Your replicates differ by roughly ${(ANA.spread*2).toFixed(1)} cycles, which is more than good technique should give.`:'';
+ $('anaRes').innerHTML=m+sp;$('anaCt').innerHTML=ctReadout();anaNextBtn()}
+function finishRun(){const C=CHEMS[LV.chem],alt=LV.chem==='sybr'?'taq':'sybr',CA=CHEMS[alt],n=LV.n,t=LV.t,par=LV.info.par;
+ const Q=qOf(LV.chem,ANA.bonus),Qalt=qOf(alt,ANA.bonus);
+ const raw=250+60*LV.info.idx+Math.max(0,Math.round(par-t))*2+Math.round(P.hp)*2,pay=Math.round(raw*C.mult*Q/100),payAlt=Math.round(raw*CA.mult*Qalt/100);
+ const v=gain(pay);SV.level=n+1;SV.best=Math.max(SV.best,n+1);save();postScore();
+ const hl=[];for(const k in LV.hits)if(LV.hits[k]>0)hl.push(`<li><b>${CK[k].name} x${LV.hits[k]}</b> (${(PEN[LV.chem][k]*LV.resSum[k]).toFixed(1)}% lost): ${WHY[LV.chem][k]}</li>`);
+ const mm=s=>`${(s/60)|0}:${String((s|0)%60).padStart(2,'0')}`;
+ $('stT').textContent=Q>=95?'PUBLISHABLE DATA':Q>=85?'SOLID RUN':Q>=70?'USABLE, WITH CAVEATS':'REPEAT THE RUN (KEEP THE MONEY)';
+ $('stB').innerHTML=`<div>${esc(LV.info.name)} &middot; ${LV.info.inst} &middot; <b>${C.label}</b></div>
+ <div>Time <b>${mm(t)}</b> (par ${mm(par)}) &middot; Contaminants disinfected <b>${LV.cleaned}</b> &middot; Quiz <b>${LV.quizOK}/${LV.quizTot}</b> &middot; Analysis calls <b>${ANA.right}/${ANA.asked}</b></div>
+ <h3 style="margin:10px 0 4px">Data quality: ${Q.toFixed(0)}%</h3><ul class="why"><li>Starting point ${C.base}%: ${BASEWHY[LV.chem]}</li>${hl.join('')}${LV.pipMiss?`<li><b>Pipetting misses x${LV.pipMiss}</b>: replicate wells drift apart (the HIGHSD flag).</li>`:''}${ANA.bonus?`<li><b>Analysis calls +${ANA.bonus}%</b>: correct threshold and diagnosis recover trust in the data.</li>`:''}</ul>
+ <div>Payout: <b class="cash">+$${v.toLocaleString()}</b> (bonuses $${raw.toLocaleString()} x ${C.mult} chemistry multiplier x ${Q.toFixed(0)}% data quality)</div>
+ <div class="sub" style="margin-top:6px">Same run with ${CA.label}: about ${Qalt.toFixed(0)}% quality and $${payAlt.toLocaleString()}. ${LV.chem==='sybr'?'TaqMan data is more specific, so the lab director pays far more for it. That is your upgrade budget.':'TaqMan costs more per target (a probe for each one), but specific data pays far better.'}</div>
+ <div>Grant money: <b class="cash">$${SV.cash.toLocaleString()}</b></div>`;
+ renderLB();setMode('stats')}
+
+function cloudAI(e,dt,d,fd){const K=CK[e.kind],E=ET.cloud,sp=E.speed*K.spd*(1+LV.info.cycle*.08),r=E.r*.8;
+ switch(K.beh){
+  case 'chase':if(d<K.aw&&fd>=0&&fd<K.aw*1.8){e.woke=true;chaseStep(e,sp,dt,r)}else drift(e,sp,dt,r);break;
+  case 'drift':drift(e,sp,dt,r);break;
+  case 'zig':case 'wisp':e.zt=(e.zt||0)-dt;if(e.zt<=0){e.zt=K.beh==='zig'?rnd(.15,.45):rnd(.4,1.1);e.ang=(K.bias&&d<6&&Math.random()<.6)?Math.atan2(P.y-e.y,P.x-e.x)+rnd(-1.2,1.2):Math.random()*TAU}
+   if(!moveEnt(e,Math.cos(e.ang)*sp*dt,Math.sin(e.ang)*sp*dt,r,true))e.zt=0;break;
+  case 'blink':drift(e,sp,dt,r);e.bt=(e.bt===undefined?rnd(1.5,3):e.bt)-dt;if(e.bt<=0){e.bt=rnd(2.5,4.5);for(let t=0;t<8;t++){const a=Math.random()*TAU,rr=rnd(2,4.5),nx=e.x+Math.cos(a)*rr,ny=e.y+Math.sin(a)*rr;if(!blockedAt(nx,ny,.3,true)&&flow[(ny|0)*MW+(nx|0)]>=0){spark(e.x,e.y,.3,8,[K.c1,'#fff'],1,.04,.4);e.x=nx;e.y=ny;spark(nx,ny,.3,8,[K.c1,'#fff'],1,.04,.4);break}}}break;
+  case 'split':drift(e,sp,dt,r);e.st=(e.st===undefined?rnd(7,11):e.st)-dt;if(e.st<=0){e.st=rnd(9,13);if(enemies.filter(q=>q.kind==='mycoplasma'&&!q.dead).length<9){const a=Math.random()*TAU,nx=e.x+Math.cos(a)*.7,ny=e.y+Math.sin(a)*.7;if(!blockedAt(nx,ny,.2,true)){enemies.push({t:'cloud',kind:'mycoplasma',x:nx,y:ny,hp:K.hp,dead:false,dt:0,fl:0,cool:0,walkT:Math.random(),dir:[1,0],turnT:1,mood:'',woke:false});spark(nx,ny,.3,10,[K.c1,'#fff'],1,.04,.5)}}}break;
+  case 'dash':if(e.tele>0){e.tele-=dt;e.fl=.06;if(e.tele<=0){const a=Math.atan2(P.y-e.y,P.x-e.x);e.vx=Math.cos(a)*5.2;e.vy=Math.sin(a)*5.2;e.dashT=.55}}
+   else if(e.dashT>0){e.dashT-=dt;if(!moveEnt(e,e.vx*dt,e.vy*dt,r,true))e.dashT=0}
+   else{e.dz=(e.dz===undefined?rnd(1,3):e.dz)-dt;drift(e,sp,dt,r);if(e.dz<=0){if(d<7&&los(e.x,e.y,P.x,P.y)){e.tele=.5;e.dz=rnd(3,5);sfx('boop')}else e.dz=.6}}break;
+  case 'static':break}}
+const SPRC={};
+function spriteCanvas(name){if(SPRC[name])return SPRC[name];const sp=SPR[name],c=mkc(sp.w,sp.h),g=c.getContext('2d');g.putImageData(new ImageData(new Uint8ClampedArray(sp.px.buffer.slice(sp.px.byteOffset,sp.px.byteOffset+sp.px.byteLength)),sp.w,sp.h),0,0);return SPRC[name]=c}
+let guideBack='title';
+function openGuide(back){guideBack=back;const rows=Object.keys(CK).map(k=>{const K=CK[k];return`<div class="gd"><div class="gi" data-k="${k}"></div><div><b>${esc(K.name)}</b> <span class="badge ${K.lv>2?'hi':'lo'}">from run ${K.lv}</span><div class="gs">${esc(K.src)}</div><div class="gs"><b>Behavior:</b> ${esc(K.bh)}</div>
+ <div class="gimp"><div class="si"><b>SYBR: -${PEN.sybr[k]}% data per hit</b><br>${esc(WHY.sybr[k])}</div><div class="ti"><b>TaqMan: -${PEN.taq[k]}% data per hit</b><br>${esc(WHY.taq[k])}</div></div></div></div>`}).join('');
+ $('gdList').innerHTML=rows;document.querySelectorAll('#gdList .gi').forEach(d=>{const c=spriteCanvas('c_'+d.dataset.k+'0');const cc=mkc(c.width,c.height);cc.getContext('2d').drawImage(c,0,0);cc.className='gc';d.appendChild(cc)});setMode('guide');$('guide').scrollTop=0}
+
+/* ================= name + leaderboard ================= */
+const BAD=['fuck','shit','cunt','nigg','fag','bitch','dick','cock','puss','whore','slut','rape','nazi','retard','twat','wank','asshole','kike','spic','chink','penis','vagina','porn','hitler'];
+function cleanName(raw){const n=String(raw||'').replace(/[^A-Za-z0-9 _.\-]/g,'').replace(/\s+/g,' ').trim().slice(0,16);if(n.length<2)return{err:'Use 2 to 16 letters or numbers.'};
+ const flat=n.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s');if(BAD.some(b=>flat.includes(b)))return{err:'Pick a name the PI would accept on a poster.'};return{name:n}}
+const scoreOf=()=>Math.round((SV.earned||0)+(Math.max(SV.best,SV.level)-1)*1000+(SV.quiz||0)*50);
+const LB_URL='https://script.google.com/macros/s/AKfycbwQQbuM4xVpn_zHTJZWNgcrFve32R0Hu7W04ek5yyn1_FHyOeS5qetIoibKAhHagXz7/exec',GAME='ctq';
+let DB=null,UID=null,LB=[],lbShared=false,lbNote='';
+const LLB=SAVEKEY+'.lb';
+function localLB(){try{return JSON.parse(localStorage.getItem(LLB)||'[]')}catch(e){return[]}}
+function renderLB(){const rows=(lbShared?LB:localLB()).slice(0,10);const me=PNAME.toLowerCase();
+ const html=rows.length?`<table class="lbt"><thead><tr><th>#</th><th>Player</th><th class="n">Score</th><th class="n">Runs</th><th class="n">Quiz</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${(lbShared?r.uid===UID:String(r.name).toLowerCase()===me)?'me':''}"><td>${i+1}</td><td>${esc(String(r.name||'Someone'))}</td><td class="n">${(+r.score||0).toLocaleString()}</td><td class="n">${Math.max(0,(+r.level||1)-1)}</td><td class="n">${+r.quiz||0}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">No scores yet. Be the first lab legend.</p>';
+ const note=lbShared?'Shared board: everyone who opens this game sees it.'+(lbNote?' '+lbNote:''):'This board only shows scores from this browser'+(lbNote?' ('+lbNote+')':'')+'.';
+ document.querySelectorAll('.lbBox').forEach(b=>b.innerHTML=html+`<div class="lbNote">${esc(note)}</div>`);
+ const top=rows[0];$('topLine').textContent=top?`Top scientist: ${top.name} with ${(+top.score||0).toLocaleString()} points`:''}
+function pidGet(){let p=null;try{p=localStorage.getItem(SAVEKEY+'.pid')}catch(e){}if(!p){p='p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{localStorage.setItem(SAVEKEY+'.pid',p)}catch(e){}}return p}
+function remoteLoad(){fetch(LB_URL+'?game='+GAME+'&action=top').then(r=>r.json()).then(j=>{LB=(j.all||[]).map(x=>({uid:x.uid,name:x.name,score:x.score,level:x.level,quiz:x.quiz}));lbShared=true;lbNote='';renderLB()}).catch(()=>{lbShared=false;lbNote='shared board unreachable';renderLB()})}
+function postScore(){if(!PNAME)return;const sc=scoreOf();SV.bestScore=Math.max(SV.bestScore||0,sc);save();
+ const entry={name:PNAME,score:SV.bestScore,level:Math.max(SV.best,SV.level),quiz:SV.quiz||0};
+ try{let l=localLB().filter(r=>String(r.name).toLowerCase()!==PNAME.toLowerCase());l.push(entry);l.sort((a,b)=>b.score-a.score);localStorage.setItem(LLB,JSON.stringify(l.slice(0,30)))}catch(e){}
+ if(UID&&SV.bestScore>(SV.posted||0)){const sent=SV.bestScore;fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:GAME,kind:'all',uid:UID,name:PNAME,score:sent,level:entry.level,quiz:entry.quiz})}).then(r=>r.json()).then(j=>{if(j&&j.ok){SV.posted=sent;save();remoteLoad()}else{lbNote='score not accepted yet'}}).catch(()=>{lbNote='could not reach the shared board; score kept on this browser'}).then(renderLB)}
+ renderLB()}
+UID=pidGet();remoteLoad();if(PNAME&&(SV.bestScore||0)>(SV.posted||0))setTimeout(postScore,0);
+function commitName(showErr){const v=$('pname').value;if(!v.trim()&&!showErr)return false;const r=cleanName(v);const box=$('pname').parentNode;
+ if(r.err){$('nmMsg').textContent=r.err;box.classList.remove('bad');void box.offsetWidth;box.classList.add('bad');$('pname').focus();return false}
+ $('nmMsg').textContent='';box.classList.remove('bad');if(r.name!==PNAME){save();PNAME=r.name;try{localStorage.setItem(SAVEKEY+'.name',PNAME)}catch(e){}loadPlayer(PNAME);syncOpts();refreshTitle();renderLB()}$('pname').value=PNAME;return true}
+function refreshTitle(){const has=SV.level>1||SV.cash>0;$('bNew').hidden=!has;$('saveInfo').innerHTML=has?`${PNAME?esc(PNAME)+', continue':'Continue'}: <b style="color:#ffd88a">Run ${SV.level}</b> &middot; <span class="cash">$${SV.cash.toLocaleString()}</span> grant money`:'';$('bPlay').textContent=has?`CONTINUE: RUN ${SV.level}`:'START YOUR RUN'}
+$('pname').value=PNAME;$('pname').addEventListener('change',()=>commitName(false));$('pname').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){if(commitName(true))$('bPlay').click()}});$('pname').addEventListener('keyup',e=>e.stopPropagation());
+$('bLB').onclick=()=>{renderLB();$('lbm').classList.add('on')};$('bLBClose').onclick=()=>$('lbm').classList.remove('on');
+
+/* ================= new screens wiring ================= */
+$('bRules').onclick=()=>openRules('title');$('bPRules').onclick=()=>openRules('pause');$('bChRules').onclick=()=>openRules('chem2');$('bRulesGo').onclick=()=>{if(rulesAfter==='chem2')openChem();else closeRules()};
+document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>pickChem(b.dataset.ch));
+$('bGuide').onclick=()=>openGuide('title');$('bPGuide').onclick=()=>openGuide('pause');$('bChGuide').onclick=()=>openGuide('chem');$('bRGuide').onclick=()=>openGuide('rules');$('bGuideGo').onclick=()=>setMode(guideBack);
+$('anaOpts').onclick=e=>{const b=e.target.closest('.qo');if(b)anaAnswer(+b.dataset.i)};
+$('anaThr').oninput=e=>{if(!ANA)return;ANA.thr=Math.pow(10,-3+(+e.target.value)/100*3.2);drawAmp(false);$('anaCt').innerHTML=ctReadout()};
+$('bThr').onclick=setThreshold;$('anaNext').onclick=()=>{ANA.step++;if(ANA.step>=ANA.steps.length)finishRun();else anaStep()};
+/* ================= input ================= */
+addEventListener('keydown',e=>{if(e.target&&e.target.id==='pname')return;if(e.code==='KeyB'){toggleBoss();e.preventDefault();return}if(xlOn)return;
+ if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(e.code==='KeyM'){setMute(!SV.opts.mute);syncOpts();return}
+ if(mode==='play'){if(e.code==='KeyP'||e.code==='Escape'){pause();return}if(e.code==='Tab'){showMap=!showMap;return}if(e.code==='KeyG'){openShop(true);return}if(e.code==='KeyE'&&!e.repeat){useAction();return}keys[e.code]=true}
+ else if(mode==='pause'&&(e.code==='KeyP'||e.code==='Enter'))resume();
+ else if(mode==='chem'){if(e.code==='Digit1')pickChem('sybr');else if(e.code==='Digit2')pickChem('taq')}
+ else if(mode==='ana'){const d=e.code.match(/^Digit([1-3])$/);if(d)anaAnswer(+d[1]-1)}
+ else if(mode==='quiz'){const d=e.code.match(/^Digit([1-3])$/);if(d)answerQuiz(+d[1]-1);else if((e.code==='Enter'||e.code==='Space')&&curQ&&curQ.done)closeQuiz()}
+ else if(mode==='pip'&&(e.code==='Space'||e.code==='Enter')&&!e.repeat)dispense();
+ else if(mode==='shop'&&e.code==='KeyG'&&shopMid)$('bGo').click()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+cv.addEventListener('mousedown',e=>{if(mode!=='play')return;if(document.pointerLockElement!==cv&&!touchMode)lock();if(e.button===0)uvOn=true});
+addEventListener('mouseup',e=>{if(e.button===0)uvOn=false});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){mdx+=e.movementX;locked=true}else{locked=false;const r=cv.getBoundingClientRect();mouseX=(e.clientX-r.left)/r.width*W;mouseIn=e.clientX>=r.left&&e.clientX<=r.right}});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&mode==='play'&&!touchMode&&gtime>.5&&!LV.done)pause()});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;uvOn=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('qOpts').onclick=e=>{const b=e.target.closest('.qo');if(b)answerQuiz(+b.dataset.i)};$('bQuizGo').onclick=closeQuiz;$('bDisp').onclick=dispense;
+$('bPlay').onclick=()=>{if(!commitName(true))return;goFull();audioInit();gotoRun()};
+$('bNew').onclick=()=>{const o=SV.opts,bs=SV.bestScore,po=SV.posted;SV=NEWSAVE();SV.opts=o;SV.bestScore=bs;SV.posted=po;save();refreshTitle()};
+$('bResume').onclick=resume;$('bQuit').onclick=()=>{postScore();save();stopMusic();refreshTitle();prepTitle();setMode('title')};
+$('pMute').onchange=e=>setMute(e.target.checked);
+for(const id of ['oSens','pSens'])$(id).oninput=e=>{SV.opts.sens=+e.target.value;save();syncOpts()};
+$('pause').addEventListener('click',e=>{if(e.target===$('pause'))resume()});
+$('stats').addEventListener('keydown',()=>{});
+$('bBossKey').onclick=()=>toggleBoss();$('xl').addEventListener('click',()=>{if(touchMode&&xlOn)toggleBoss()});
+
+/* touch */
+const stickEl=$('stick'),knobEl=$('knob');
+function onTS(e){if(mode!=='play')return;e.preventDefault();for(const t of e.changedTouches){const b=t.target.closest&&t.target.closest('.tb');
+ if(b){b.classList.add('on');b.dataset.tid=t.identifier;if(b.id==='tFire')uvOn=true;else if(b.id==='tUse')useAction();else if(b.id==='tMap')showMap=!showMap;else if(b.id==='tPause')pause();else if(b.id==='tShop')openShop(true);continue}
+ if(t.clientX<innerWidth*.45&&TC.stick===null){TC.stick=t.identifier;TC.ox=t.clientX;TC.oy=t.clientY;stickEl.style.display='block';stickEl.style.left=TC.ox+'px';stickEl.style.top=TC.oy+'px';knobEl.style.transform=''}
+ else if(TC.look===null){TC.look=t.identifier;TC.lx=t.clientX}}}
+function onTM(e){if(mode!=='play')return;e.preventDefault();for(const t of e.changedTouches){if(t.identifier===TC.stick){let dx=t.clientX-TC.ox,dy=t.clientY-TC.oy;const l=Math.hypot(dx,dy),m=55;if(l>m){dx=dx/l*m;dy=dy/l*m}TC.mx=dx/m;TC.my=dy/m;knobEl.style.transform=`translate(${dx}px,${dy}px)`}
+ else if(t.identifier===TC.look){P.a+=(t.clientX-TC.lx)*.0045*(SV.opts.sens/5);TC.lx=t.clientX}}}
+function onTE(e){for(const t of e.changedTouches){if(t.identifier===TC.stick){TC.stick=null;TC.mx=TC.my=0;stickEl.style.display='none'}if(t.identifier===TC.look)TC.look=null;
+ document.querySelectorAll('.tb').forEach(b=>{if(b.dataset.tid==String(t.identifier)){b.classList.remove('on');b.dataset.tid='';if(b.id==='tFire')uvOn=false}})}}
+const tl=$('touch');tl.addEventListener('touchstart',onTS,{passive:false});tl.addEventListener('touchmove',onTM,{passive:false});tl.addEventListener('touchend',onTE);tl.addEventListener('touchcancel',onTE);
+function checkRotate(){const need=touchMode&&innerHeight>innerWidth;$('rotate').classList.toggle('on',need);if(need)pause()}
+addEventListener('resize',()=>{fit();checkRotate()});addEventListener('orientationchange',()=>setTimeout(()=>{fit();checkRotate()},200));
+function goFull(){if(!touchMode)return;try{const d=document.documentElement,r=(d.requestFullscreen||d.webkitRequestFullscreen);if(r&&!document.fullscreenElement){const p=r.call(d);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+
+/* ================= main loop ================= */
+let last=performance.now();
+function prepTitle(){genLevel(1);updFlow(0);for(const e of enemies){e.dir=[0,0]}}
+function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;if(dt>.05)dt=.05;if(xlOn)return;
+ if(mode==='play'){gtime+=dt;LV.t+=dt;updLight(dt);updFlow(dt);if(!LV.done||!P.dead)updPlayer(dt);updEnemies(dt);updParts(dt);flash=Math.max(0,flash-dt*1.5);shake=Math.max(0,shake-dt*1.2);bannerT-=dt;render();drawHUD()}
+ else if(mode==='title'){gtime+=dt;P.a+=dt*.12;LV.uv=false;render();cx.fillStyle='rgba(2,10,18,.35)';cx.fillRect(0,0,W,H)}
+ else if(mode==='pip'&&PIP){PIP.t+=dt;if(PIP.lock<=0)$('pMark').style.left=(pipPos()*100)+'%'}}
+/* boot */
+buildTextures();mkTex(T.DA,drawDA);buildThemeTex();buildSprites();fit();syncOpts();refreshTitle();prepTitle();renderLB();setMode('title');checkRotate();requestAnimationFrame(frame);
+window.__CQ={pickChem,gotoRun,startAnalysis,finishRun,anaStep,anaAnswer,setThreshold,ANA:()=>ANA,CK,PEN,liveQ,qOf,get runChem(){return runChem},SPR,P,get LV(){return LV},get mode(){return mode},enemies:()=>enemies,items:()=>items,props:()=>props,SV:()=>SV,startLevel,keys,cleanName,scoreOf,commitName,postScore,levelDone,playerDied,openShop,get PIP(){return PIP},dispense,pipPos,answerQuiz,closeQuiz,map:()=>map,bfs,render,A,openPip,useAction,hurt:hurtPlayer,genLevel,rooms:()=>rooms,TH:()=>TH};
+})();
+</script>
+</body></html>
