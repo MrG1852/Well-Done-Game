@@ -118,7 +118,7 @@ kbd{font:700 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
 <!-- sign up -->
 <div class="ov" id="ovSign"><div class="card">
   <h1>Well <b>Done!</b></h1>
-  <p class="sub">A holiday lab puzzle. Join the lab to play.</p>
+  <p class="sub" id="signLead">Like it? Join the holiday lab to save your score on the leaderboard.</p>
   <form id="fSign" autocomplete="off">
     <label for="inName">Display name</label>
     <input type="text" id="inName" maxlength="16" placeholder="e.g. Dr. Pipette" required>
@@ -128,7 +128,8 @@ kbd{font:700 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
     <input type="email" id="inEmail" maxlength="80" placeholder="you@company.com" autocomplete="email" inputmode="email">
     <div class="err" id="signErr"></div>
     <button class="btn red" type="submit">Join the holiday lab</button>
-    <p class="fine">By joining you agree that your name, lab and email are shared with Gustavo, the host of this game, who may follow up with a holiday hello. Your email is never shown on the leaderboard; only your display name, lab and score are. Nothing else is collected, and no password is needed. Your details are also kept in this browser so you only sign up once.</p>
+    <button class="link" id="bSignSkip" type="button" style="display:block;margin:6px auto 0">Not now, keep playing</button>
+    <p class="fine"><b>Why ask for an email?</b> This game is a passion project Gustavo built with AI, and your email lets him track how many people use it. By joining you agree that your name, lab and email are shared with Gustavo, the host of this game, who may follow up with a holiday hello. Your email is never shown on the leaderboard; only your display name, lab and score are. Nothing else is collected, and no password is needed. Your details are also kept in this browser so you only sign up once.</p>
   </form>
 </div></div>
 
@@ -288,7 +289,7 @@ function gameOver(){
   save();postScore();updHUD();
   $('ovTitleTxt').textContent=isBest?(daily?"Today's best!":'New personal best!'):'Plate full!';
   $('finalSc').textContent=fmt(score);
-  const st=streak();$('finalSub').textContent=(daily?"Today's plate. ":'')+`Best ${fmt(daily?SV.daily[day]:SV.best)} · Lab streak ${st} day${st===1?'':'s'}`;
+  const st=streak();$('finalSub').textContent=(daily?"Today's plate. ":'')+`Best ${fmt(daily?SV.daily[day]:SV.best)} · Lab streak ${st} day${st===1?'':'s'}`+(PN?'':' · Join from the menu to post your score');
   $('contBox').style.display=rescueUsed?'none':'block';$('codeBox').style.display='none';
   show('ovOver');
 }
@@ -410,7 +411,7 @@ function show(id){hideAll();$(id).classList.add('on')}
 let PN=SV.name||'',PO=SV.org||'',PE=SV.email||'';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSeM3V0uqjpEGPUxnwKsVFr0P43P6NpiXIGj-FASdxMBBy088Q/viewform';
 function formUrl(){const q=new URLSearchParams({usp:'pp_url','entry.949022521':PN,'entry.1016334155':PO||'','entry.302917722':PE||''});return FORM+'?'+q.toString()}
-function refreshTitle(){$('formBox').style.display=(PN&&PE&&!SV.formDone)?'block':'none';$('formLink').href=formUrl();$('thanks').textContent=THANKS;const st=streak();$('who').textContent=`Playing as ${PN}${PO?' ('+PO+')':''} · Lab streak ${st} day${st===1?'':'s'}`;
+function refreshTitle(){$('formBox').style.display=(PN&&PE&&!SV.formDone)?'block':'none';$('formLink').href=formUrl();$('thanks').textContent=THANKS;const st=streak();$('who').textContent=PN?`Playing as ${PN}${PO?' ('+PO+')':''} · Lab streak ${st} day${st===1?'':'s'}`:'Playing as a guest · join to get on the leaderboard';$('bChange').textContent=PN?'Change name':'Join the leaderboard';
   $('playSub').textContent=SV.best?`Your best: ${fmt(SV.best)}`:'Endless plate';const d=SV.daily[localDay()];$('dailySub').textContent=d?`Your best today: ${fmt(d)}`:'Same blocks for everyone today'}
 function menu(){if(mode==='play'&&!runOver){mode='paused'}refreshTitle();show('ovTitle');$('bPlay').firstChild.textContent=(mode==='paused'?'Resume':'Play')}
 function syncBtns(){$('bMusic').classList.toggle('off',!SV.music);$('bMute').classList.toggle('off',!SV.sfx);Audio2.apply()}
@@ -418,7 +419,7 @@ $('fSign').addEventListener('submit',e=>{e.preventDefault();const n=cleanText($(
   if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(em)){$('signErr').textContent='Please enter a valid email address.';return}
   if(n===null||o===null){$('signErr').textContent='Let’s keep it holiday friendly. Please try another name.';return}
   if(n.length<2){$('signErr').textContent='Please enter a display name (2 to 16 characters).';return}
-  const changed=PN&&PN!==n;PN=n;PO=o;PE=em;SV.name=n;SV.org=o;SV.email=em;SV.signedUp=0;SV.formDone=0;if(changed){SV.posted=0;SV.postedDay=''}save();postSignup();$('signErr').textContent='';Audio2.unlock();menu();postScore()});
+  const changed=PN&&PN!==n;PN=n;PO=o;PE=em;SV.name=n;SV.org=o;SV.email=em;SV.signedUp=0;SV.formDone=0;if(changed){SV.posted=0;SV.postedDay=''}save();postSignup();$('signErr').textContent='';Audio2.unlock();postScore();if(signFromRun&&mode==='paused'){signFromRun=false;mode='play';hideAll();updHUD();Audio2.startMusic()}else{signFromRun=false;menu()}});
 ['inName','inOrg','inEmail'].forEach(id=>$(id).addEventListener('keydown',e=>e.stopPropagation()));
 $('formLink').addEventListener('click',()=>{SV.formDone=1;save();setTimeout(()=>{$('formBox').style.display='none'},400)});
 $('formSkip').onclick=()=>{SV.formDone=1;save();$('formBox').style.display='none'};
@@ -429,7 +430,11 @@ function renderHow(){const [h,t,svg]=HOW[howI];$('howBody').innerHTML='<h2>'+h+'
 function showHow(then){howThen=then;howI=0;renderHow();show('ovHow')}
 function endHow(){SV.seenHow=1;save();const f=howThen;howThen=null;if(f)f();else show(back||'ovTitle')}
 $('bHow').onclick=()=>{back='ovTitle';showHow(null)};$('bHowBack').onclick=()=>{if(howI>0){howI--;renderHow()}};$('bHowClose').onclick=()=>{if(howI<HOW.length-1){howI++;renderHow()}else endHow()};$('bHowSkip').onclick=endHow;
-$('bChange').onclick=()=>{$('inName').value=PN;$('inOrg').value=PO;$('inEmail').value=PE;show('ovSign')};
+/* new players get ~15 s of real play (guestOn) before the sign-up card; skipping keeps them playing as a guest */
+const GUEST_MS=15000;let guestOn=false,guestMs=0,signFromRun=false;
+function openSign(fromRun){signFromRun=fromRun;$('inName').value=PN;$('inOrg').value=PO;$('inEmail').value=PE;$('signLead').textContent=PN?'Update your details.':'Like it? Join the holiday lab to save your score on the leaderboard.';$('bSignSkip').textContent=fromRun?'Not now, keep playing':'Not now';show('ovSign')}
+$('bChange').onclick=()=>openSign(false);
+$('bSignSkip').onclick=()=>{guestOn=false;if(!PN){SV.skipTs=Date.now();save()}if(signFromRun&&mode==='paused'){signFromRun=false;mode='play';hideAll();Audio2.startMusic()}else{signFromRun=false;menu()}};
 $('bMenu').onclick=menu;$('bHome').onclick=()=>{mode='menu';menu()};
 function askRestart(){if(bossOn||mode!=='play')return;mode='paused';show('ovConf')}
 function bank(){const day=localDay();if(score<=0)return;if(daily){if(score>(SV.daily[day]||0))SV.daily[day]=score}else if(score>SV.best)SV.best=score;if(!SV.days.includes(day)){SV.days.push(day);SV.days=SV.days.slice(-60)}save();postScore()}
@@ -515,11 +520,11 @@ window.addEventListener('resize',()=>{snowSize();garland()});
 
 /* ======= loop ======= */
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(bossOn)return;snow(dt);render(dt)}
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(bossOn)return;if(guestOn&&mode==='play'){guestMs+=dt*1000;if(guestMs>=GUEST_MS){guestOn=false;drag=null;sel=-1;mode='paused';openSign(true)}}snow(dt);render(dt)}
 function boot(){readColors();layout();snowSize();garland();syncBtns();updHUD();
   new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
   grid=newGrid();orn=[];tray=[null,null,null];score=0;
-  if(PN&&PE){menu()}else{$("inName").value=PN;$("inOrg").value=PO;show("ovSign")};requestAnimationFrame(frame)}
+  if(PN&&PE){menu()}else if(PN){openSign(false)}else if(SV.skipTs&&Date.now()-SV.skipTs<864e5){menu()}else{guestOn=true;startRun(false);setTimeout(()=>toast('Drag a block onto the plate'),600)};requestAnimationFrame(frame)}
 boot();
 window.__WD={get grid(){return grid},get tray(){return tray},place,fits,fitsAny,get score(){return score},get mode(){return mode},startRun,G:()=>G};
 }
